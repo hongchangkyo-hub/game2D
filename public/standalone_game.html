@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Guardians of the Ruins: The Lost Chronicle</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      background-color: #080c14;
+      color: #e2e8f0;
+      font-family: 'Galmuri11', 'DotGothic16', 'Press Start 2P', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .cjk-text {
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      line-height: 1.5;
+    }
+    #game-container {
+      position: relative;
+      width: 800px;
+      height: 540px;
+      border: 3px solid #1e293b;
+      box-shadow: 0 0 35px rgba(0, 0, 0, 0.9);
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .hud-bar {
+      width: 800px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 2px solid #334155;
+      font-size: 11px;
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .hearts {
+      color: #ef4444;
+      letter-spacing: 2px;
+    }
+    .coins {
+      color: #fbbf24;
+      background: #1e293b;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid #78350f;
+    }
+    .btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 10px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      background: #334155;
+      border-color: #f59e0b;
+      color: #fef08a;
+    }
+    .btn-active {
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: bold;
+      border-color: #fbbf24;
+    }
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 12, 20, 0.94);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 50;
+      text-align: center;
+    }
+    .modal-box {
+      max-width: 540px;
+      width: 100%;
+      background: #0f172a;
+      border: 2px solid #f59e0b;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 0 30px rgba(245, 158, 11, 0.25);
+    }
+    .title-large {
+      font-family: 'Cinzel', serif;
+      font-size: 26px;
+      color: #fbbf24;
+      margin-bottom: 4px;
+      font-weight: 800;
+    }
+    .dialogue-box {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+      background: rgba(10, 15, 29, 0.96);
+      border: 2px solid #f59e0b;
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      gap: 14px;
+      z-index: 40;
+      text-align: left;
+    }
+    .speaker-name {
+      color: #fbbf24;
+      font-size: 11px;
+      font-weight: bold;
+      margin-bottom: 6px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 4px;
+    }
+    .dialogue-text {
+      font-size: 12px;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+    .footer-bar {
+      width: 800px;
+      padding: 8px 12px;
+      font-size: 10px;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid #1e293b;
+      margin-top: 6px;
+    }
+    kbd {
+      background: #1e293b;
+      border: 1px solid #475569;
+      padding: 1px 5px;
+      border-radius: 3px;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HUD -->
+  <div class="hud-bar">
+    <div class="hud-group">
+      <div class="hearts" id="hud-hp">❤❤❤❤❤</div>
+      <div style="color: #38bdf8;" id="hud-stage">Stage 1 · 시련의 관문</div>
+    </div>
+    <div class="hud-group">
+      <div class="coins" id="hud-coins">🪙 0</div>
+      <button class="btn" id="btn-lang-toggle">🌐 언어: 한국어 (L)</button>
+      <button class="btn" id="btn-sound-toggle">🔊 소리 (M)</button>
+    </div>
+  </div>
+
+  <!-- GAME VIEWPORT -->
+  <div id="game-container">
+    <canvas id="game-canvas" width="800" height="540"></canvas>
+
+    <!-- START SCREEN MODAL -->
+    <div id="start-modal" class="modal-overlay">
+      <div class="modal-box">
+        <!-- Interactive Language Selector -->
+        <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 16px;">
+          <span style="font-size: 11px; color: #94a3b8; align-self: center;">Language / 언어:</span>
+          <button class="btn btn-active" id="lang-ko" onclick="setGameLanguage('ko')">한국어</button>
+          <button class="btn" id="lang-ja" onclick="setGameLanguage('ja')">日本語</button>
+          <button class="btn" id="lang-en" onclick="setGameLanguage('en')">English</button>
+        </div>
+
+        <div style="font-size: 10px; color: #38bdf8; text-transform: uppercase; letter-spacing: 2px;" id="start-genre">
+          레트로 2D 액션 퍼즐 어드벤처
+        </div>
+        <h1 class="title-large" id="start-title">유적의 파수꾼: 잊혀진 크로니클</h1>
+        <p style="font-size: 11px; color: #94a3b8; margin-bottom: 16px;" id="start-subtitle">
+          잊혀진 크로니클
+        </p>
+
+        <div style="background: rgba(0,0,0,0.5); border: 1px solid #334155; border-radius: 6px; padding: 12px; margin-bottom: 18px; text-align: left; font-size: 11px;" class="cjk-text" id="start-desc">
+          망각 속으로 사라진 고대 석조 사원에서 깨어났습니다. 치명적인 가시 함정을 회피하고, 고대 반사경을 조작하여 천체 룬의 비밀을 풀고, 사원의 거신과의 결전에 승리하십시오.
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10px; color: #94a3b8; margin-bottom: 18px; text-align: left;">
+          <div><kbd>WASD/방향키</kbd> : 이동</div>
+          <div><kbd>Space</kbd> : 구르기 대시 (무적)</div>
+          <div><kbd>[E]</kbd> : 상호작용 / 공격</div>
+          <div><kbd>[L]</kbd> : 언어 실시간 전환</div>
+        </div>
+
+        <button class="btn btn-active" id="start-btn" style="width: 100%; padding: 12px; font-size: 12px;" onclick="startGame()">
+          모험 시작 [Space / Enter]
+        </button>
+      </div>
+    </div>
+
+    <!-- DIALOGUE BOX -->
+    <div id="dialogue-box" class="dialogue-box" style="display: none;" onclick="advanceDialogue()">
+      <div style="width: 52px; height: 52px; background: #020617; border: 1px solid #38bdf8; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 24px;" id="dialogue-icon">
+        ✨
+      </div>
+      <div style="flex: 1;">
+        <div class="speaker-name" id="dialogue-speaker">에코 (수호 정령)</div>
+        <div class="dialogue-text cjk-text" id="dialogue-content">대화 내용이 표시됩니다...</div>
+        <div id="dialogue-choices" style="display: none; margin-top: 10px; display: flex; flex-direction: column; gap: 6px;"></div>
+      </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div id="game-over-modal" class="modal-overlay" style="display: none;">
+      <div class="modal-box" style="border-color: #ef4444;">
+        <h2 style="color: #ef4444; font-size: 18px; margin-bottom: 12px;" id="game-over-title">유적에서 쓰러졌습니다</h2>
+        <p style="font-size: 12px; color: #cbd5e1; margin-bottom: 20px;" id="game-over-desc">
+          사원의 치명적인 함정이 당신을 덮쳤습니다.
+        </p>
+        <button class="btn btn-active" onclick="respawn()" id="game-over-btn" style="padding: 10px 24px;">체크포인트에서 부활 [Space]</button>
+      </div>
+    </div>
+
+    <!-- VICTORY MODAL -->
+    <div id="victory-modal" class="modal-overlay" style="display: none;">
+      <div class="modal-box" style="border-color: #38bdf8;">
+        <h2 style="color: #38bdf8; font-size: 20px; margin-bottom: 8px;" id="victory-title">잊혀진 크로니클의 회복!</h2>
+        <p style="font-size: 12px; color: #cbd5e1; margin-bottom: 20px;" id="victory-desc">
+          모든 고대 퍼즐과 사원의 거신을 물리쳤습니다.
+        </p>
+        <button class="btn btn-active" onclick="restartGame()" id="victory-btn" style="padding: 10px 24px;">다시 플레이 [Space]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer-bar">
+    <div id="footer-controls">
+      WASD: 이동 | Space: 대시 (무적) | E: 조사/공격 | L: 언어 전환 | M: 음소거
+    </div>
+    <div>HTML5 Canvas 2D Engine (No External Assets)</div>
+  </div>
+
+  <script>
+    // --- 1. LOCALIZATION DICTIONARY ---
+    const I18N = {
+      ko: {
+        gameTitle: '유적의 파수꾼: 잊혀진 크로니클',
+        gameSubtitle: '잊혀진 크로니클',
+        gameGenre: '레트로 2D 액션 퍼즐 어드벤처',
+        gameDescription: '망각 속으로 사라진 고대 석조 사원에서 깨어났습니다. 치명적인 가시 함정을 회피하고, 고대 반사경을 조작하여 천체 룬의 비밀을 풀고, 사원의 거신과의 결전에 승리하십시오.',
+        startButton: '모험 시작 [Space / Enter]',
+        langButton: '🌐 언어: 한국어 (L)',
+        respawnButton: '체크포인트에서 부활 [Space]',
+        playAgainButton: '다시 플레이 [Space]',
+        gameOverTitle: '유적에서 쓰러졌습니다',
+        gameOverDesc: '사원의 치명적인 함정이 당신을 덮쳤습니다. 성소의 관문에서 당신의 영혼이 다시 타오릅니다.',
+        victoryTitle: '잊혀진 크로니클의 회복!',
+        victoryDesc: '사원의 모든 시련을 통과하고 거신을 물리쳐 성유물을 손에 넣었습니다!',
+        stages: [
+          { title: '스테이지 1', subtitle: '시련의 관문' },
+          { title: '스테이지 2', subtitle: '물의 회랑' },
+          { title: '스테이지 3', subtitle: '시련의 심장' }
+        ],
+        prompts: {
+          echo: '[E] 에코와 대화',
+          stele: '[E] 고대 석비 명문 읽기',
+          monolith: '[E] 모놀리스 수수께끼 풀기',
+          chest: '[E] 보물상자 열기',
+          mirror: '[E] 반사경 회전',
+          boss: '[E] 기절한 거신 타격!'
+        },
+        dialogues: {
+          echo1: '환영합니다, 방랑자여. 저는 유적의 인도자 에코입니다.\n\nWASD로 이동하고 Space로 대시하여 가시 함정을 무적 상태로 돌파하세요! 세 개의 고대 천체 룬을 신성한 순서(태양 ➔ 달 ➔ 별)로 밟아 관문을 여십시오.',
+          stele1: '‘관문이 열리길 원한다면, 세 하늘에 경의를 표하라:\n첫째는 태양(Sun), 둘째는 달(Moon), 마지막은 별(Star)이니라.’',
+          echo2: '물의 회랑입니다. [E]키로 반사경을 회전시켜 레이저 빔을 도관에 연결하고, 돌 블록을 밀어 화염구를 막으십시오!',
+          monolith2Q: '‘폐 없이 흐르고, 망치 없이 단단한 화강암을 깎으며, 사막을 적시고 왕국을 침몰시키는 것은 무엇인가?’',
+          monolith2A1: '1. 시간의 바람',
+          monolith2A2: '2. 맑은 물',
+          monolith2A3: '3. 용암',
+          monolith2Wrong: '모놀리스가 거부하듯 울립니다. 정답이 아닙니다.',
+          monolith2Correct: '모놀리스가 찬란한 에메랄드빛으로 공명하며 수문이 열립니다!',
+          echo3: '고대 거신 에델가르트가 깨어났습니다! 네 귀퉁이의 사분면 룬을 모두 가동하여 방어막을 해제한 후, 기절한 틈을 타 [E]키로 결정타를 날리세요!'
+        }
+      },
+      ja: {
+        gameTitle: '遺跡の守護者：失われたクロニクル',
+        gameSubtitle: '失われたクロニクル',
+        gameGenre: 'レトロ2Dアクションパズルアドベンチャー',
+        gameDescription: '忘れ去られた太古の石造寺院で目覚めた探検者カエル。致命的なトゲ罠を潜り抜け、古代の反射鏡を操って光の導管を繋ぎ、守護巨神を打ち倒してください。',
+        startButton: '冒険を始める [Space / Enter]',
+        langButton: '🌐 言語: 日本語 (L)',
+        respawnButton: 'チェックポイントから復活 [Space]',
+        playAgainButton: 'もう一度遊ぶ [Space]',
+        gameOverTitle: '遺跡に倒れ伏す',
+        gameOverDesc: '遺跡の過酷な罠に倒れました。しかし探検の魂は祭壇の門にて再び目覚めます。',
+        victoryTitle: '失われたクロニクルの奪還！',
+        victoryDesc: 'すべての試練を乗り越え、聖なる遺物を手に入れました！',
+        stages: [
+          { title: 'ステージ 1', subtitle: '試練の関門' },
+          { title: 'ステージ 2', subtitle: '水の回廊' },
+          { title: 'ステージ 3', subtitle: '試練の心臓' }
+        ],
+        prompts: {
+          echo: '[E] エコーと会話',
+          stele: '[E] 古代の石碑を読む',
+          monolith: '[E] モノリスの謎を解く',
+          chest: '[E] 宝箱を開ける',
+          mirror: '[E] 反射鏡を回転',
+          boss: '[E] 気絶中の巨神に一撃！'
+        },
+        dialogues: {
+          echo1: 'ようこそ、旅人よ。私は案内霊エコーです。\n\nWASDで移動し、Spaceキーのダッシュ無敵時間でトゲ罠を回避してください！ 3つのルーンを聖なる順序（太陽 ➔ 月 ➔ 星）で踏んで関門を開放しましょう。',
+          stele1: '『扉を開かんと欲するなら、三つの天を讃えよ：第1に太陽、第2に月、最後に星なり。』',
+          echo2: '水の回廊です。[E]キーで反射鏡を回して光線を導き、石ブロックを押して火炎孔を塞ぎましょう！',
+          monolith2Q: '『肺なくして流れ、槌なくして花崗岩を穿ち、砂漠を潤し王国を呑み込むものは何ぞ？』',
+          monolith2A1: '1. 時の風',
+          monolith2A2: '2. 清らかな水',
+          monolith2A3: '3. 溶岩',
+          monolith2Wrong: '石碑が鈍く軋む。答えが違います。',
+          monolith2Correct: '石碑がエメラルドの光を放ち、水門が開かれました！',
+          echo3: '古代巨神が覚醒しました！ 4つのルーンをすべて起動して結界を破り、気絶中に[E]キーでトドメを刺してください！'
+        }
+      },
+      en: {
+        gameTitle: 'Guardians of the Ruins: The Lost Chronicle',
+        gameSubtitle: 'The Lost Chronicle',
+        gameGenre: 'Retro 2D Action-Puzzle Adventure',
+        gameDescription: 'Awaken in forgotten stone chambers. Dodge lethal spike traps, push ancient blocks, manipulate optical laser mirrors, solve celestial puzzles, and vanquish the Prime Titan.',
+        startButton: 'Begin Adventure [Space / Enter]',
+        langButton: '🌐 Language: English (L)',
+        respawnButton: 'Respawn at Checkpoint [Space]',
+        playAgainButton: 'Play Again [Space]',
+        gameOverTitle: 'Fallen in the Ruins',
+        gameOverDesc: 'The perilous traps have overwhelmed you. Your spirit rekindles at the sanctuary doorway.',
+        victoryTitle: 'The Lost Chronicle Restored!',
+        victoryDesc: 'You solved the ancient trials, breached the primal defenses, and secured the Sacred Relic!',
+        stages: [
+          { title: 'Stage 1', subtitle: 'The Gateway' },
+          { title: 'Stage 2', subtitle: 'The Water Chamber' },
+          { title: 'Stage 3', subtitle: 'Heart of the Ruins' }
+        ],
+        prompts: {
+          echo: '[E] Talk with Echo',
+          stele: '[E] Ancient Inscription',
+          monolith: '[E] Solve Monolith Riddle',
+          chest: '[E] Open Chest',
+          mirror: '[E] Rotate Mirror',
+          boss: '[E] Strike Stunned Titan!'
+        },
+        dialogues: {
+          echo1: 'Greetings, seeker. I am Echo.\n\nUse WASD to move and Space to Dash through spikes with brief invulnerability! Step on the 3 Celestial Runes in order: Sun ➔ Moon ➔ Star.',
+          stele1: '"Before the doorway will yield, kindle the three heavens: First the golden Sun, then the silvery Moon, and lastly the purple Star."',
+          echo2: 'The Water Chamber holds optical conduits. Rotate mirrors with [E] to reflect the laser into the crystal, and push blocks onto fire vents!',
+          monolith2Q: '"What flows without lungs, carves solid granite without hammer, and slakes the desert yet drowns kingdoms?"',
+          monolith2A1: '1. The Winds of Time',
+          monolith2A2: '2. Pure Water',
+          monolith2A3: '3. Molten Lava',
+          monolith2Wrong: 'The stone groans in disappointment. Incorrect.',
+          monolith2Correct: 'The monolith hums with brilliant emerald luminescence! The way is open.',
+          echo3: 'BEHOLD! Aethelgard the Titan! Activate all FOUR quadrant runes to disable his shield, then strike with [E] while he is stunned!'
+        }
+      }
+    };
+
+    let currentLanguage = 'ko';
+
+    function setGameLanguage(lang) {
+      currentLanguage = lang;
+      const t = I18N[lang];
+      document.getElementById('start-title').innerText = t.gameTitle;
+      document.getElementById('start-subtitle').innerText = t.gameSubtitle;
+      document.getElementById('start-genre').innerText = t.gameGenre;
+      document.getElementById('start-desc').innerText = t.gameDescription;
+      document.getElementById('start-btn').innerText = t.startButton;
+      document.getElementById('btn-lang-toggle').innerText = t.langButton;
+      document.getElementById('game-over-title').innerText = t.gameOverTitle;
+      document.getElementById('game-over-desc').innerText = t.gameOverDesc;
+      document.getElementById('game-over-btn').innerText = t.respawnButton;
+      document.getElementById('victory-title').innerText = t.victoryTitle;
+      document.getElementById('victory-desc').innerText = t.victoryDesc;
+      document.getElementById('victory-btn').innerText = t.playAgainButton;
+
+      ['ko', 'ja', 'en'].forEach(l => {
+        const btn = document.getElementById('lang-' + l);
+        if (btn) btn.className = l === lang ? 'btn btn-active' : 'btn';
+      });
+
+      updateHud();
+    }
+
+    // --- 2. PROCEDURAL 8-BIT AUDIO SYNTHESIS ---
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let isMuted = false;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type, duration, vol = 0.1) {
+      if (isMuted || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function sndDash() { playTone(320, 'sine', 0.15, 0.08); }
+    function sndCoin() { playTone(880, 'square', 0.1, 0.05); setTimeout(() => playTone(1320, 'square', 0.15, 0.05), 80); }
+    function sndHurt() { playTone(140, 'sawtooth', 0.25, 0.15); }
+    function sndChime() { playTone(659, 'sine', 0.3, 0.08); setTimeout(() => playTone(880, 'sine', 0.4, 0.08), 120); }
+    function sndRotate() { playTone(440, 'triangle', 0.12, 0.08); }
+
+    // --- 3. GAME STATE & VARIABLES ---
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let gameState = 'START'; // START, PLAYING, DIALOGUE, GAMEOVER, VICTORY
+    let currentStage = 1;
+    let player = {
+      x: 100, y: 280, vx: 0, vy: 0, w: 24, h: 28,
+      hp: 5, maxHp: 5, coins: 0,
+      isDashing: false, dashTimer: 0, dashCd: 0, invuln: 0, facing: 'down'
+    };
+    let keys = {};
+    let interactionPrompt = null;
+    let interactionAction = null;
+
+    // Stage 1 puzzle state
+    let runeSequence = [];
+    let stageExitOpen = false;
+
+    // Stage 2 puzzle state
+    let mirrorAngle = 0; // 0: down, 90: right, 180: up, 270: left
+    let laserConnected = false;
+    let pushBlock = { x: 500, y: 300, w: 32, h: 32 };
+    let fireVent = { x: 620, y: 300, w: 32, h: 32, isBlocked: false };
+
+    // Stage 3 boss state
+    let boss = { x: 360, y: 100, w: 80, h: 80, hp: 100, shield: true, state: 'idle', timer: 0 };
+    let bossRunes = [false, false, false, false];
+
+    // --- 4. INPUT HANDLING ---
+    window.addEventListener('keydown', (e) => {
+      initAudio();
+      keys[e.key.toLowerCase()] = true;
+      keys[e.code] = true;
+
+      if (e.key.toLowerCase() === 'l') {
+        const order = ['ko', 'ja', 'en'];
+        const next = order[(order.indexOf(currentLanguage) + 1) % order.length];
+        setGameLanguage(next);
+        sndCoin();
+      }
+
+      if (e.key.toLowerCase() === 'm') {
+        isMuted = !isMuted;
+        document.getElementById('btn-sound-toggle').innerText = isMuted ? '🔇 음소거' : '🔊 소리 (M)';
+      }
+
+      if (gameState === 'START') {
+        if (e.code === 'Space' || e.code === 'Enter') startGame();
+        if (e.key === 'ArrowLeft') {
+          const order = ['ko', 'ja', 'en'];
+          setGameLanguage(order[(order.indexOf(currentLanguage) - 1 + order.length) % order.length]);
+        }
+        if (e.key === 'ArrowRight') {
+          const order = ['ko', 'ja', 'en'];
+          setGameLanguage(order[(order.indexOf(currentLanguage) + 1) % order.length]);
+        }
+      } else if (gameState === 'PLAYING') {
+        if (e.code === 'Space') dash();
+        if (e.key.toLowerCase() === 'e' && interactionAction) interactionAction();
+      } else if (gameState === 'DIALOGUE') {
+        if (e.code === 'Space' || e.key.toLowerCase() === 'e') advanceDialogue();
+      } else if (gameState === 'GAMEOVER') {
+        if (e.code === 'Space') respawn();
+      } else if (gameState === 'VICTORY') {
+        if (e.code === 'Space') restartGame();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.key.toLowerCase()] = false;
+      keys[e.code] = false;
+    });
+
+    document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+      const order = ['ko', 'ja', 'en'];
+      const next = order[(order.indexOf(currentLanguage) + 1) % order.length];
+      setGameLanguage(next);
+      sndCoin();
+    });
+
+    document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+      initAudio();
+      isMuted = !isMuted;
+      document.getElementById('btn-sound-toggle').innerText = isMuted ? '🔇 음소거' : '🔊 소리 (M)';
+    });
+
+    function startGame() {
+      initAudio();
+      document.getElementById('start-modal').style.display = 'none';
+      gameState = 'PLAYING';
+      loadStage(1);
+    }
+
+    function dash() {
+      if (player.isDashing || player.dashCd > 0) return;
+      player.isDashing = true;
+      player.dashTimer = 0.2;
+      player.dashCd = 0.45;
+      player.invuln = 0.28;
+      sndDash();
+    }
+
+    function loadStage(num) {
+      currentStage = num;
+      stageExitOpen = false;
+      runeSequence = [];
+      player.x = 80;
+      player.y = 280;
+      player.hp = player.maxHp;
+      if (num === 2) {
+        mirrorAngle = 0;
+        laserConnected = false;
+        pushBlock = { x: 500, y: 300, w: 32, h: 32 };
+      }
+      if (num === 3) {
+        boss = { x: 360, y: 100, w: 80, h: 80, hp: 100, shield: true, state: 'idle', timer: 0 };
+        bossRunes = [false, false, false, false];
+      }
+      updateHud();
+    }
+
+    function updateHud() {
+      const hearts = '❤'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, player.maxHp - player.hp));
+      document.getElementById('hud-hp').innerText = hearts;
+      document.getElementById('hud-coins').innerText = '🪙 ' + player.coins;
+      const s = I18N[currentLanguage].stages[currentStage - 1];
+      if (s) {
+        document.getElementById('hud-stage').innerText = `${s.title} · ${s.subtitle}`;
+      }
+    }
+
+    // --- 5. DIALOGUE SYSTEM ---
+    let activeDialogue = null;
+    function showDialogue(speaker, text, choices = null) {
+      gameState = 'DIALOGUE';
+      activeDialogue = { speaker, text, choices };
+      document.getElementById('dialogue-speaker').innerText = speaker;
+      document.getElementById('dialogue-content').innerText = text;
+      const cBox = document.getElementById('dialogue-choices');
+      cBox.innerHTML = '';
+      if (choices && choices.length) {
+        cBox.style.display = 'flex';
+        choices.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.className = 'btn';
+          btn.style.textAlign = 'left';
+          btn.innerText = c.text;
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            c.onSelect();
+          };
+          cBox.appendChild(btn);
+        });
+      } else {
+        cBox.style.display = 'none';
+      }
+      document.getElementById('dialogue-box').style.display = 'flex';
+    }
+
+    function advanceDialogue() {
+      if (activeDialogue && activeDialogue.choices && activeDialogue.choices.length) return;
+      document.getElementById('dialogue-box').style.display = 'none';
+      gameState = 'PLAYING';
+    }
+
+    function respawn() {
+      document.getElementById('game-over-modal').style.display = 'none';
+      gameState = 'PLAYING';
+      loadStage(currentStage);
+    }
+
+    function restartGame() {
+      document.getElementById('victory-modal').style.display = 'none';
+      player.coins = 0;
+      loadStage(1);
+      gameState = 'PLAYING';
+    }
+
+    // --- 6. GAME LOOP & UPDATE ---
+    let lastTime = performance.now();
+
+    function update(dt) {
+      if (gameState !== 'PLAYING') return;
+
+      // Player Movement
+      let speed = player.isDashing ? 7.0 : 3.2;
+      let dx = 0;
+      let dy = 0;
+      if (keys['w'] || keys['arrowup']) dy -= 1;
+      if (keys['s'] || keys['arrowdown']) dy += 1;
+      if (keys['a'] || keys['arrowleft']) dx -= 1;
+      if (keys['d'] || keys['arrowright']) dx += 1;
+
+      if (dx !== 0 && dy !== 0) {
+        dx *= 0.7071;
+        dy *= 0.7071;
+      }
+      player.x += dx * speed;
+      player.y += dy * speed;
+
+      // Clamping
+      player.x = Math.max(40, Math.min(736, player.x));
+      player.y = Math.max(50, Math.min(480, player.y));
+
+      // Dash timers
+      if (player.dashTimer > 0) player.dashTimer -= dt;
+      else player.isDashing = false;
+
+      if (player.dashCd > 0) player.dashCd -= dt;
+      if (player.invuln > 0) player.invuln -= dt;
+
+      // Stage Mechanics
+      interactionPrompt = null;
+      interactionAction = null;
+      const t = I18N[currentLanguage];
+
+      // Stage 1: Spike Traps & Rune Puzzle
+      if (currentStage === 1) {
+        // Spike trap area at x: 280-360, y: 240-340
+        if (!player.isDashing && player.invuln <= 0) {
+          if (player.x > 270 && player.x < 360 && player.y > 230 && player.y < 340) {
+            player.hp -= 1;
+            player.invuln = 1.0;
+            sndHurt();
+            updateHud();
+            if (player.hp <= 0) {
+              gameState = 'GAMEOVER';
+              document.getElementById('game-over-modal').style.display = 'flex';
+            }
+          }
+        }
+
+        // Echo NPC
+        if (Math.hypot(player.x - 120, player.y - 200) < 45) {
+          interactionPrompt = t.prompts.echo;
+          interactionAction = () => showDialogue('Echo', t.dialogues.echo1);
+        }
+
+        // Stele
+        if (Math.hypot(player.x - 420, player.y - 80) < 45) {
+          interactionPrompt = t.prompts.stele;
+          interactionAction = () => showDialogue('Ancient Stele', t.dialogues.stele1);
+        }
+
+        // 3 Runes: Sun (580, 160), Moon (660, 270), Star (580, 380)
+        const runes = [
+          { id: 'sun', x: 580, y: 160 },
+          { id: 'moon', x: 660, y: 270 },
+          { id: 'star', x: 580, y: 380 }
+        ];
+        runes.forEach(r => {
+          if (Math.hypot(player.x - r.x, player.y - r.y) < 30) {
+            if (!runeSequence.includes(r.id)) {
+              runeSequence.push(r.id);
+              sndChime();
+              // Check correct sequence
+              if (runeSequence.length === 3) {
+                if (runeSequence[0] === 'sun' && runeSequence[1] === 'moon' && runeSequence[2] === 'star') {
+                  stageExitOpen = true;
+                  sndCoin();
+                } else {
+                  runeSequence = [];
+                  sndHurt();
+                }
+              }
+            }
+          }
+        });
+
+        // Exit Door at x: 740, y: 240
+        if (stageExitOpen && player.x > 720 && player.y > 220 && player.y < 340) {
+          loadStage(2);
+        }
+      }
+
+      // Stage 2: Optical Laser Mirror Puzzle & Monolith
+      if (currentStage === 2) {
+        // Echo
+        if (Math.hypot(player.x - 100, player.y - 180) < 45) {
+          interactionPrompt = t.prompts.echo;
+          interactionAction = () => showDialogue('Echo', t.dialogues.echo2);
+        }
+
+        // Monolith Riddle
+        if (Math.hypot(player.x - 400, player.y - 80) < 45) {
+          interactionPrompt = t.prompts.monolith;
+          interactionAction = () => {
+            showDialogue('Monolith', t.dialogues.monolith2Q, [
+              { text: t.dialogues.monolith2A1, onSelect: () => showDialogue('Monolith', t.dialogues.monolith2Wrong) },
+              { text: t.dialogues.monolith2A2, onSelect: () => {
+                  laserConnected = true;
+                  stageExitOpen = true;
+                  sndCoin();
+                  showDialogue('Monolith', t.dialogues.monolith2Correct);
+                }
+              },
+              { text: t.dialogues.monolith2A3, onSelect: () => showDialogue('Monolith', t.dialogues.monolith2Wrong) }
+            ]);
+          };
+        }
+
+        // Mirror interaction
+        if (Math.hypot(player.x - 300, player.y - 380) < 45) {
+          interactionPrompt = `${t.prompts.mirror} (${mirrorAngle}°)`;
+          interactionAction = () => {
+            mirrorAngle = (mirrorAngle + 90) % 360;
+            sndRotate();
+            if (mirrorAngle === 90) {
+              laserConnected = true;
+              sndChime();
+            }
+          };
+        }
+
+        // Push Block
+        if (Math.hypot(player.x - pushBlock.x, player.y - pushBlock.y) < 35) {
+          pushBlock.x += dx * 2;
+          pushBlock.y += dy * 2;
+          if (Math.hypot(pushBlock.x - fireVent.x, pushBlock.y - fireVent.y) < 25) {
+            fireVent.isBlocked = true;
+          }
+        }
+
+        // Fire vent damage
+        if (!fireVent.isBlocked && player.invuln <= 0) {
+          if (Math.hypot(player.x - fireVent.x, player.y - fireVent.y) < 30) {
+            player.hp -= 1;
+            player.invuln = 1.0;
+            sndHurt();
+            updateHud();
+            if (player.hp <= 0) {
+              gameState = 'GAMEOVER';
+              document.getElementById('game-over-modal').style.display = 'flex';
+            }
+          }
+        }
+
+        // Exit Door
+        if (stageExitOpen && player.x > 720 && player.y > 220 && player.y < 340) {
+          loadStage(3);
+        }
+      }
+
+      // Stage 3: Boss Titan Edelgard
+      if (currentStage === 3) {
+        // 4 quadrant runes
+        const qRunes = [
+          { x: 200, y: 180 },
+          { x: 600, y: 180 },
+          { x: 200, y: 400 },
+          { x: 600, y: 400 }
+        ];
+        qRunes.forEach((qr, idx) => {
+          if (Math.hypot(player.x - qr.x, player.y - qr.y) < 35) {
+            if (!bossRunes[idx]) {
+              bossRunes[idx] = true;
+              sndChime();
+              if (bossRunes.every(Boolean)) {
+                boss.shield = false;
+                boss.state = 'stunned';
+                boss.timer = 5.0;
+                sndCoin();
+              }
+            }
+          }
+        });
+
+        // Boss Stun & Hit
+        if (boss.state === 'stunned') {
+          boss.timer -= dt;
+          if (boss.timer <= 0) {
+            boss.shield = true;
+            boss.state = 'idle';
+            bossRunes = [false, false, false, false];
+          }
+          if (Math.hypot(player.x - (boss.x + 40), player.y - (boss.y + 40)) < 80) {
+            interactionPrompt = t.prompts.boss;
+            interactionAction = () => {
+              boss.hp -= 34;
+              sndHurt();
+              if (boss.hp <= 0) {
+                gameState = 'VICTORY';
+                document.getElementById('victory-modal').style.display = 'flex';
+              }
+            };
+          }
+        }
+      }
+    }
+
+    // --- 7. PROCEDURAL CANVAS RENDERER ---
+    function render() {
+      ctx.fillStyle = '#080c14';
+      ctx.fillRect(0, 0, 800, 540);
+
+      // Floor grid tiles
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let x = 40; x < 760; x += 40) {
+        for (let y = 40; y < 500; y += 40) {
+          ctx.strokeRect(x, y, 40, 40);
+        }
+      }
+
+      // Ruin boundary walls
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(0, 0, 800, 40);
+      ctx.fillRect(0, 500, 800, 40);
+      ctx.fillRect(0, 0, 40, 540);
+      ctx.fillRect(760, 0, 40, 540);
+
+      // Stage 1 Rendering
+      if (currentStage === 1) {
+        // Spike Traps
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(280, 240, 80, 80);
+        ctx.fillStyle = '#ef4444';
+        for (let sx = 290; sx < 350; sx += 20) {
+          for (let sy = 250; sy < 310; sy += 20) {
+            ctx.beginPath();
+            ctx.moveTo(sx, sy + 15);
+            ctx.lineTo(sx + 7, sy);
+            ctx.lineTo(sx + 14, sy + 15);
+            ctx.fill();
+          }
+        }
+
+        // Stele
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(410, 60, 30, 45);
+
+        // Echo Wisp
+        ctx.fillStyle = '#67e8f9';
+        ctx.beginPath();
+        ctx.arc(120, 200, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Runes
+        const runes = [
+          { id: 'sun', x: 580, y: 160, color: '#f59e0b', label: '☀' },
+          { id: 'moon', x: 660, y: 270, color: '#06b6d4', label: '☽' },
+          { id: 'star', x: 580, y: 380, color: '#a855f7', label: '★' }
+        ];
+        runes.forEach(r => {
+          ctx.fillStyle = runeSequence.includes(r.id) ? r.color : '#334155';
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '16px monospace';
+          ctx.fillText(r.label, r.x - 7, r.y + 6);
+        });
+
+        // Exit Door
+        ctx.fillStyle = stageExitOpen ? '#059669' : '#b91c1c';
+        ctx.fillRect(750, 240, 20, 80);
+      }
+
+      // Stage 2 Rendering
+      if (currentStage === 2) {
+        // Water canal
+        ctx.fillStyle = '#0369a1';
+        ctx.fillRect(240, 40, 100, 460);
+
+        // Mirror Stand
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(285, 365, 30, 30);
+        ctx.strokeStyle = '#fff';
+        ctx.strokeRect(285, 365, 30, 30);
+
+        // Push Block
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(pushBlock.x, pushBlock.y, pushBlock.w, pushBlock.h);
+        ctx.fillStyle = '#000';
+        ctx.font = '12px monospace';
+        ctx.fillText('PUSH', pushBlock.x + 3, pushBlock.y + 20);
+
+        // Fire Vent
+        ctx.fillStyle = fireVent.isBlocked ? '#475569' : '#ef4444';
+        ctx.fillRect(fireVent.x, fireVent.y, fireVent.w, fireVent.h);
+
+        // Monolith
+        ctx.fillStyle = laserConnected ? '#10b981' : '#334155';
+        ctx.fillRect(390, 60, 32, 50);
+
+        // Exit Door
+        ctx.fillStyle = stageExitOpen ? '#059669' : '#b91c1c';
+        ctx.fillRect(750, 240, 20, 80);
+      }
+
+      // Stage 3 Rendering
+      if (currentStage === 3) {
+        // 4 quadrant runes
+        const qRunes = [
+          { x: 200, y: 180 },
+          { x: 600, y: 180 },
+          { x: 200, y: 400 },
+          { x: 600, y: 400 }
+        ];
+        qRunes.forEach((qr, idx) => {
+          ctx.fillStyle = bossRunes[idx] ? '#38bdf8' : '#334155';
+          ctx.fillRect(qr.x - 20, qr.y - 20, 40, 40);
+        });
+
+        // Boss Titan
+        ctx.fillStyle = boss.state === 'stunned' ? '#ca8a04' : '#64748b';
+        ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
+        if (boss.shield) {
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(boss.x - 8, boss.y - 8, boss.w + 16, boss.h + 16);
+        }
+        // Boss HP Bar
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(boss.x, boss.y - 14, boss.w, 6);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(boss.x, boss.y - 14, (boss.w * boss.hp) / 100, 6);
+      }
+
+      // Draw Player
+      ctx.fillStyle = player.isDashing ? '#38bdf8' : (player.invuln > 0 ? '#fca5a5' : '#3b82f6');
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+
+      // Player Head & Backpack
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(player.x + 4, player.y + 4, 16, 10);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(player.x + 2, player.y + 12, 6, 12);
+
+      // Interaction Prompt Floating Tag
+      if (interactionPrompt && gameState === 'PLAYING') {
+        ctx.font = '11px "Galmuri11", "DotGothic16", "Press Start 2P", monospace';
+        const txtWidth = ctx.measureText(interactionPrompt).width;
+        const pw = Math.max(140, txtWidth + 20);
+        const px = player.x + player.w / 2 - pw / 2;
+        const py = player.y - 32;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(px, py, pw, 24);
+        ctx.strokeRect(px, py, pw, 24);
+
+        ctx.fillStyle = '#fef08a';
+        ctx.textAlign = 'center';
+        ctx.fillText(interactionPrompt, px + pw / 2, py + 16);
+      }
+    }
+
+    function mainLoop(time) {
+      const dt = Math.min((time - lastTime) / 1000, 0.1);
+      lastTime = time;
+      update(dt);
+      render();
+      requestAnimationFrame(mainLoop);
+    }
+
+    // Initialize Default Language (Korean)
+    setGameLanguage('ko');
+    requestAnimationFrame(mainLoop);
+  </script>
+</body>
+</html>

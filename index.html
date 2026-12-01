@@ -1,0 +1,2923 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>유적의 파수꾼: 잊혀진 크로니클 (Guardians of the Ruins: The Lost Chronicle)</title>
+  <meta name="description" content="Authentic 16-bit procedural pixel-art action puzzle adventure game with offscreen canvas baked graphics, localized title logos, and procedural audio.">
+  
+  <!-- Retro Pixel & Epic Fonts -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=DotGothic16&family=Press+Start+2P&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-dark: #080c14;
+      --panel-bg: #0f172a;
+      --stone-border: #334155;
+      --gold-accent: #f59e0b;
+      --gold-light: #fef08a;
+      --cyan-rune: #00ffff;
+      --cyan-glow: rgba(0, 255, 255, 0.45);
+      --red-alert: #ef4444;
+      --green-moss: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: #e2e8f0;
+      font-family: 'Galmuri11', 'DotGothic16', 'Press Start 2P', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .cjk-text {
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      line-height: 1.5;
+    }
+
+    #app-wrapper {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: 820px;
+      width: 100%;
+    }
+
+    /* TOP BAR HUD */
+    .hud-header {
+      width: 800px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 14px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid var(--stone-border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      font-size: 11px;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-left, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .heart-bar {
+      display: flex;
+      gap: 3px;
+      font-size: 15px;
+      filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.6));
+    }
+
+    .coin-badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: #1e293b;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fbbf24;
+      font-size: 10px;
+    }
+
+    .stage-badge {
+      color: #38bdf8;
+      font-size: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    /* BUTTONS */
+    .btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid var(--stone-border);
+      padding: 4px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.12s ease;
+    }
+
+    .btn:hover {
+      background: #334155;
+      border-color: var(--gold-accent);
+      color: var(--gold-light);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-gold {
+      background: var(--gold-accent);
+      color: #0f172a;
+      font-weight: bold;
+      border-color: #fbbf24;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-gold:hover {
+      background: #fbbf24;
+      color: #000;
+    }
+
+    .btn-cyan {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+
+    .btn-cyan:hover {
+      background: rgba(56, 189, 248, 0.3);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    /* GAME VIEWPORT */
+    #viewport-container {
+      position: relative;
+      width: 800px;
+      height: 540px;
+      border: 2px solid var(--stone-border);
+      background: #000;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* MODAL OVERLAYS */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 12, 20, 0.94);
+      backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      animation: fadeIn 0.15s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.98); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .stone-panel {
+      background: #0f172a;
+      border: 2px solid var(--gold-accent);
+      border-radius: 8px;
+      box-shadow: 0 0 35px rgba(245, 158, 11, 0.25), inset 0 0 15px rgba(0, 0, 0, 0.7);
+      padding: 18px;
+      max-width: 580px;
+      width: 100%;
+      position: relative;
+      text-align: center;
+    }
+
+    .stone-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stone-title {
+      font-size: 13px;
+      color: var(--gold-accent);
+      letter-spacing: 1px;
+    }
+
+    /* DIALOGUE BOX */
+    #dialogue-overlay {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 14px;
+      background: rgba(10, 15, 29, 0.96);
+      border: 2px solid var(--gold-accent);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      gap: 14px;
+      z-index: 45;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.9);
+      cursor: pointer;
+    }
+
+    .portrait-canvas {
+      width: 64px;
+      height: 64px;
+      border: 1px solid #38bdf8;
+      border-radius: 6px;
+      background: #020617;
+      image-rendering: pixelated;
+    }
+
+    .dialogue-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .dialogue-speaker {
+      font-size: 11px;
+      color: var(--gold-accent);
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+
+    .dialogue-msg {
+      font-size: 12px;
+      color: #e2e8f0;
+      min-height: 38px;
+      line-height: 1.5;
+    }
+
+    .dialogue-choices {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .choice-btn {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f1f5f9;
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 11px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.1s ease;
+    }
+
+    .choice-btn:hover {
+      background: #334155;
+      border-color: var(--gold-accent);
+      color: var(--gold-light);
+    }
+
+    /* FOOTER */
+    .hud-footer {
+      width: 800px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid var(--stone-border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      font-size: 10px;
+      color: #64748b;
+    }
+
+    kbd {
+      background: #1e293b;
+      border: 1px solid #475569;
+      padding: 1px 4px;
+      border-radius: 3px;
+      color: #cbd5e1;
+      font-size: 9px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app-wrapper">
+    <!-- TOP BAR HUD -->
+    <header class="hud-header">
+      <div class="hud-left">
+        <div class="heart-bar" id="hud-hp">❤❤❤❤❤</div>
+        <div class="coin-badge" title="고대 코인">🪙 <span id="hud-coins">0</span></div>
+        <div class="stage-badge" id="hud-stage">Stage 1 · 시련의 관문</div>
+      </div>
+      <div class="hud-right">
+        <button class="btn btn-cyan" id="btn-lang-toggle" onclick="cycleLanguage()" title="언어 전환 (L)">
+          🌐 <span id="hud-lang-label">KO</span> <kbd>L</kbd>
+        </button>
+        <button class="btn" id="btn-logo-uploader" onclick="openTitleLogoModal()" title="커스텀 타이틀 로고 로더">
+          🖼 로고 <kbd>T</kbd>
+        </button>
+        <button class="btn" id="btn-skills" onclick="toggleSkillsModal()" title="성소 기술 (K)">
+          ✨ 기술 <kbd>K</kbd>
+        </button>
+        <button class="btn" id="btn-guide" onclick="toggleHelpModal()" title="조작 가이드 (H)">
+          📜 가이드 <kbd>H</kbd>
+        </button>
+        <button class="btn" id="btn-sound" onclick="toggleMute()" title="음향 (M)">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- GAME CANVAS CONTAINER -->
+    <div id="viewport-container">
+      <canvas id="gameCanvas" width="800" height="540"></canvas>
+
+      <!-- START MENU OVERLAY -->
+      <div id="start-modal" class="modal-overlay">
+        <div class="stone-panel" style="max-width: 620px;">
+          <!-- Top Interactive Language Selector -->
+          <div style="display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 12px;">
+            <span style="font-size: 10px; color: #94a3b8;">Language:</span>
+            <button class="btn btn-gold" id="lang-btn-ko" onclick="setLanguage('ko')">한국어</button>
+            <button class="btn" id="lang-btn-ja" onclick="setLanguage('ja')">日本語</button>
+            <button class="btn" id="lang-btn-en" onclick="setLanguage('en')">English</button>
+          </div>
+
+          <!-- Canvas Mini View for Localized Title Logo Banner -->
+          <canvas id="titleBannerCanvas" width="560" height="150" style="display: block; margin: 0 auto 12px; image-rendering: pixelated;"></canvas>
+
+          <div style="background: rgba(0,0,0,0.45); border: 1px solid #334155; border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; font-size: 11px; text-align: left;" class="cjk-text" id="start-desc">
+            망각 속으로 사라진 고대 석조 사원에서 깨어났습니다. 치명적인 가시 함정을 회피하고, 고대 반사경을 조작하여 천체 룬의 비밀을 풀고, 사원의 거신과의 결전에 승리하십시오.
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 10px; color: #94a3b8; margin-bottom: 16px; text-align: left;">
+            <div><kbd>WASD/방향키</kbd> : 이동</div>
+            <div><kbd>Space</kbd> : 롤/대시 (무적)</div>
+            <div><kbd>C / Shift</kbd> : 웅크리기 (화염 회피)</div>
+            <div><kbd>[E]</kbd> : 조사 / 작동 / 공격</div>
+          </div>
+
+          <div style="display: flex; gap: 10px;">
+            <button class="btn btn-gold" id="start-btn" style="flex: 1; padding: 12px; font-size: 12px;" onclick="startGame()">
+              모험 시작 [Space / Enter]
+            </button>
+            <button class="btn btn-cyan" style="padding: 12px;" onclick="openTitleLogoModal()">
+              🖼 타이틀 로고 로더
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- IN-GAME DIALOGUE OVERLAY -->
+      <div id="dialogue-overlay" style="display: none;" onclick="advanceDialogue()">
+        <canvas id="portraitCanvas" class="portrait-canvas" width="64" height="64"></canvas>
+        <div class="dialogue-body">
+          <div class="dialogue-speaker" id="dialogue-speaker">에코 (수호 정령)</div>
+          <div class="dialogue-msg cjk-text" id="dialogue-msg">...</div>
+          <div class="dialogue-choices" id="dialogue-choices" style="display: none;"></div>
+        </div>
+      </div>
+
+      <!-- TITLE LOGO UPLOADER MODAL (Only for 1:1 Title Banners) -->
+      <div id="logo-modal" class="modal-overlay" style="display: none;">
+        <div class="stone-panel" style="max-width: 540px;">
+          <div class="stone-panel-header">
+            <span class="stone-title">🖼 TITLE LOGO BANNER MANAGER</span>
+            <button class="btn" onclick="closeTitleLogoModal()">✕ 닫기</button>
+          </div>
+          <p style="font-size: 10px; color: #94a3b8; margin-bottom: 12px; text-align: left;" class="cjk-text">
+            타이틀 화면의 상단 로고 배너를 사용자 맞춤 이미지(PNG/JPG)로 교체할 수 있습니다. 
+            스프라이트 시트 분할이나 크로마키 변형 없이 1:1 풀 프레임으로 깨끗하게 렌더링됩니다.
+          </p>
+
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px;">
+            <div class="btn" style="flex-direction: column; padding: 10px;" onclick="triggerLogoInput('title_ko')">
+              <span style="font-size: 10px; color: var(--gold-accent);">title_ko.png</span>
+              <span style="font-size: 8px; color: #94a3b8;" id="status-logo-ko">내장 3D 석조</span>
+            </div>
+            <div class="btn" style="flex-direction: column; padding: 10px;" onclick="triggerLogoInput('title_en')">
+              <span style="font-size: 10px; color: var(--gold-accent);">title_en.png</span>
+              <span style="font-size: 8px; color: #94a3b8;" id="status-logo-en">내장 3D 석조</span>
+            </div>
+            <div class="btn" style="flex-direction: column; padding: 10px;" onclick="triggerLogoInput('title_ja')">
+              <span style="font-size: 10px; color: var(--gold-accent);">title_ja.png</span>
+              <span style="font-size: 8px; color: #94a3b8;" id="status-logo-ja">내장 3D 석조</span>
+            </div>
+          </div>
+          <input type="file" id="logo-file-input" style="display: none;" accept="image/*" onchange="handleLogoFileSelected(event)">
+
+          <div style="display: flex; justify-content: space-between;">
+            <button class="btn" onclick="clearCachedLogos()">🗑 로고 캐시 초기화</button>
+            <button class="btn btn-gold" onclick="closeTitleLogoModal()">확인 완료</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SKILL TREE MODAL (Press [K]) -->
+      <div id="skills-modal" class="modal-overlay" style="display: none;">
+        <div class="stone-panel" style="max-width: 580px;">
+          <div class="stone-panel-header">
+            <span class="stone-title" id="skills-title">고대 성소 기술 전수 (Sanctum Upgrades)</span>
+            <button class="btn" onclick="toggleSkillsModal()">✕ 닫기</button>
+          </div>
+          <p style="font-size: 11px; color: #94a3b8; margin-bottom: 12px;">
+            보유 코인: <span style="color: #fbbf24; font-weight: bold;" id="modal-coins">0 🪙</span>
+          </p>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left;" id="skill-cards-container">
+            <!-- 6 Skill Cards populated dynamically with 32x32 baked canvas icons -->
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROL GUIDE MODAL (Press [H]) -->
+      <div id="help-modal" class="modal-overlay" style="display: none;">
+        <div class="stone-panel" style="max-width: 540px;">
+          <div class="stone-panel-header">
+            <span class="stone-title">📜 고대 유적 탐험 가이드</span>
+            <button class="btn" onclick="toggleHelpModal()">✕ 닫기</button>
+          </div>
+          <div style="font-size: 11px; color: #cbd5e1; text-align: left; space-y: 8px; line-height: 1.6;" class="cjk-text">
+            <p>• <b>이동 & 롤/대시:</b> <kbd>WASD</kbd>로 이동하고 <kbd>Space</kbd>로 회전 롤하여 가시 함정을 무적(i-frames)으로 통과하십시오.</p>
+            <p>• <b>웅크리기:</b> <kbd>C</kbd> 또는 <kbd>Shift</kbd>를 누르면 낮은 자세로 웅크려 높이 뿜어지는 드래곤 화염을 피할 수 있습니다.</p>
+            <p>• <b>상호작용 & 조사:</b> <kbd>[E]</kbd> 키로 석비를 읽고, 보물상자를 열며, 광학 반사경을 회전시킵니다.</p>
+            <p>• <b>스테이지 1:</b> 태양 ➔ 달 ➔ 별 순서로 3대 룬 발판을 밟아 관문을 해제하십시오.</p>
+            <p>• <b>스테이지 2:</b> 반사경으로 레이저를 수신기에 연결하고, 돌 블록을 밀어 화염 분출구를 막으십시오.</p>
+            <p>• <b>스테이지 3:</b> 거신의 충격파를 피하며 4대 사분면 룬을 모두 가동하여 방어막을 깨뜨린 후 기절 중에 타격하십시오!</p>
+          </div>
+          <button class="btn btn-gold" style="margin-top: 14px; width: 100%;" onclick="toggleHelpModal()">알겠습니다</button>
+        </div>
+      </div>
+
+      <!-- GAME OVER MODAL -->
+      <div id="game-over-modal" class="modal-overlay" style="display: none;">
+        <div class="stone-panel" style="border-color: #ef4444;">
+          <h2 style="color: #ef4444; font-size: 18px; margin-bottom: 8px;">유적에서 쓰러졌습니다</h2>
+          <p style="font-size: 11px; color: #94a3b8; margin-bottom: 16px;">
+            성소의 수호 영혼이 당신을 체크포인트에서 다시 일으켜 세웁니다. (코인 보존)
+          </p>
+          <button class="btn btn-gold" onclick="respawn()">체크포인트에서 부활 [Space]</button>
+        </div>
+      </div>
+
+      <!-- VICTORY MODAL -->
+      <div id="victory-modal" class="modal-overlay" style="display: none;">
+        <div class="stone-panel" style="border-color: #38bdf8;">
+          <h2 style="color: #38bdf8; font-size: 20px; margin-bottom: 8px;">잊혀진 크로니클의 회복!</h2>
+          <p style="font-size: 11px; color: #cbd5e1; margin-bottom: 16px;">
+            고대 유적의 3대 시련을 완파하고 태고의 성유물을 손에 넣었습니다!
+          </p>
+          <button class="btn btn-gold" onclick="restartGame()">다시 탐험하기 [Space]</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM FOOTER -->
+    <footer class="hud-footer">
+      <div>
+        <kbd>WASD</kbd> 이동 · <kbd>Space</kbd> 롤/대시 · <kbd>C</kbd> 웅크리기 · <kbd>E</kbd> 상호작용 · <kbd>K</kbd> 기술 · <kbd>L</kbd> 언어 · <kbd>H</kbd> 가이드
+      </div>
+      <div>SpriteBaker Procedural 16-Bit Engine (Zero Black Holes)</div>
+    </footer>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. I18N LOCALIZATION DICTIONARY
+       ========================================================================== */
+    const I18N = {
+      ko: {
+        gameTitle: '유적의 파수꾼: 잊혀진 크로니클',
+        gameSubtitle: '잊혀진 크로니클',
+        gameDesc: '망각 속으로 사라진 고대 석조 사원에서 깨어났습니다. 치명적인 가시 함정을 회피하고, 고대 반사경을 조작하여 천체 룬의 비밀을 풀고, 사원의 거신과의 결전에 승리하십시오.',
+        startBtn: '모험 시작 [Space / Enter]',
+        stages: [
+          { title: '스테이지 1', subtitle: '시련의 관문' },
+          { title: '스테이지 2', subtitle: '물의 회랑' },
+          { title: '스테이지 3', subtitle: '시련의 심장' }
+        ],
+        prompts: {
+          echo: '[E] 에코와 대화',
+          stele: '[E] 중앙 천체 제단 비석 읽기',
+          steleSun: '[E] ① 태양의 비석 조사',
+          steleMoon: '[E] ② 달의 비석 조사',
+          steleStar: '[E] ③ 별의 비석 조사',
+          monolith: '[E] 모놀리스 수수께끼 풀기',
+          chest: '[E] 보물상자 열기',
+          mirror: '[E] 반사경 회전',
+          boss: '[E] 기절한 거신 타격!'
+        },
+        dialogues: {
+          echo1: '환영합니다, 방랑자여. 저는 유적의 인도자 에코입니다.\n\nWASD로 이동하고 Space로 롤 대시하여 가시 함정을 무적 상태로 돌파하세요! 세 개의 고대 천체 발판을 신성한 순서(① 해/태양 ➔ ② 달 ➔ ③ 별)로 밟아 관문을 여십시오.',
+          stele1: '‘천체의 문을 열고자 하는 자여, 3대 비석의 신성한 순서를 기억하라:\n\n[순서] 1. 황금의 태양(Sun ☀) ➔ 2. 은빛의 달(Moon ☽) ➔ 3. 보랏빛의 별(Star ★)\n\n각 비석 앞의 상징 발판을 순서대로 밟으면 관문의 봉인이 풀리리라.’',
+          steleSun: '‘제1의 천체: 대지를 비추는 황금의 태양(Sun ☀).\n삼위일체 중 가장 먼저 밟아야 할 첫 번째 신성한 발판이니라.’',
+          steleMoon: '‘제2의 천체: 밤을 지키는 은빛의 달(Moon ☽).\n태양이 타오른 후 그 뒤를 따르는 두 번째 발판이니라.’',
+          steleStar: '‘제3의 천체: 심연을 비추는 보랏빛의 별(Star ★).\n마지막으로 깨어나 관문을 열어젖힐 세 번째 발판이니라.’',
+          echo2: '물의 회랑입니다. [E]키로 반사경을 회전시켜 레이저 빔을 도관에 연결하고, 돌 블록을 밀어 화염 분출구를 막으십시오! 높은 화염은 [C] 또는 [Shift]로 웅크려 피할 수 있습니다.',
+          monolithQ: '‘폐 없이 흐르고, 망치 없이 단단한 화강암을 깎으며, 사막을 적시고 왕국을 침몰시키는 것은 무엇인가?’',
+          monolithChoices: [
+            { text: '1. 시간의 바람 (The Winds of Time)', correct: false, resp: '모놀리스가 둔탁하게 울립니다. "바람은 목마른 자를 축이지 못하느니라."' },
+            { text: '2. 맑은 물 (Pure Water)', correct: true, resp: '모놀리스가 찬란한 에메랄드빛으로 공명하며 수문이 열립니다!' },
+            { text: '3. 용암 (Molten Lava)', correct: false, resp: '붉은 글리프가 경고하듯 깜빡입니다. "용암은 오직 파멸만을 부를 뿐."' }
+          ],
+          ordo: '히히히! 살아있는 녀석이 여기까지 오다니? [K]키를 눌러 획득한 고대 코인으로 6대 성소 기술을 습득하게나!',
+          echo3: '고대 거신 에델가르트가 깨어났습니다! 네 귀퉁이의 사분면 룬을 모두 가동하여 방어막을 해제한 후, 기절한 틈을 타 [E]키로 결정타를 날리세요!'
+        },
+        skills: {
+          explorersLens: { name: '비전의 안목', desc: '숨겨진 비밀 통로의 균열과 함정 범위를 밝힙니다.', cost: 25 },
+          secretSensor: { name: '아티팩트 감지', desc: '보물상자나 비밀 방 근처에 도달하면 차임벨이 울립니다.', cost: 30 },
+          featherRoll: { name: '구르기 회피', desc: '대시 거리가 40% 증가하고 쿨다운이 감소합니다.', cost: 35 },
+          sphereDash: { name: '구체 돌풍', desc: '대시 발동 시 운동 충격파를 방출하여 주변을 타격합니다.', cost: 45 },
+          insightEcho: { name: '고대 통찰', desc: '에코가 함정 작동을 사전 경고하며 수수께끼 힌트를 줍니다.', cost: 30 },
+          aetherExtend: { name: '에테르 과충전', desc: '최대 체력을 하트 +1 증가시키며 기력을 회복합니다.', cost: 40 }
+        }
+      },
+      ja: {
+        gameTitle: '遺跡の守護者：失われたクロニクル',
+        gameSubtitle: '失われたクロニクル',
+        gameDesc: '忘れ去られた太古の石造寺院で目覚めた探検者カエル。致命的なトゲ罠を潜り抜け、古代の反射鏡を操って光の導管を繋ぎ、守護巨神を打ち倒してください。',
+        startBtn: '冒険を始める [Space / Enter]',
+        stages: [
+          { title: 'ステージ 1', subtitle: '試練の関門' },
+          { title: 'ステージ 2', subtitle: '水の回廊' },
+          { title: 'ステージ 3', subtitle: '試練の心臓' }
+        ],
+        prompts: {
+          echo: '[E] エコーと会話',
+          stele: '[E] 中央天体祭壇の石碑を読む',
+          steleSun: '[E] ① 太陽の石碑を調査',
+          steleMoon: '[E] ② 月の石碑を調査',
+          steleStar: '[E] ③ 星の石碑を調査',
+          monolith: '[E] モノリスの謎を解く',
+          chest: '[E] 宝箱を開ける',
+          mirror: '[E] 反射鏡を回転',
+          boss: '[E] 気絶中の巨神に一撃！'
+        },
+        dialogues: {
+          echo1: 'ようこそ、旅人よ。私は案内霊エコーです。\n\nWASDで移動し、Spaceキーのロール無敵時間でトゲ罠を回避してください！ 3つの天体床を聖なる順序（① 太陽 ➔ ② 月 ➔ ③ 星）で踏んで関門を開放しましょう。',
+          stele1: '『天体の扉を開かんと欲するなら、3つの石碑の聖なる順序を讃えよ：\n\n【順序】1. 黄金の太陽(Sun ☀) ➔ 2. 銀の月(Moon ☽) ➔ 3. 紫の星(Star ★)\n\n各石碑の前の床を順に踏めば封印が解かれん。』',
+          steleSun: '『第1の天体：大地を照らす黄金の太陽(Sun ☀)。三位一体の中で最初に踏むべき第1の神聖なる床なり。』',
+          steleMoon: '『第2の天体：夜を護る銀の月(Moon ☽)。太陽の輝きに続くべき第2の床なり。』',
+          steleStar: '『第3の天体：深淵を導く紫の星(Star ★)。最後に門を開放する第3の床なり。』',
+          echo2: '水の回廊です。[E]キーで反射鏡を回して光線を導き、石ブロックを押して火炎孔を塞ぎましょう！ 高い火炎は[C]キーのしゃがみで回避可能です。',
+          monolithQ: '『肺なくして流れ、槌なくして花崗岩を穿ち、砂漠を潤し王国を呑み込むものは何ぞ？』',
+          monolithChoices: [
+            { text: '1. 時の風 (The Winds of Time)', correct: false, resp: '石碑が鈍く軋む。「風は渇きを癒せぬ。」' },
+            { text: '2. 清らかな水 (Pure Water)', correct: true, resp: '石碑がエメラルドの光を放ち、水門が開かれました！' },
+            { text: '3. 溶岩 (Molten Lava)', correct: false, resp: 'ルーンが赤く点滅する。「溶岩は灰と破滅をもたらすのみ。」' }
+          ],
+          ordo: 'ヒヒヒ！ 生きた人間がここまで来るとはな！ [K]キーで古代コインを秘術に変えていくといいぞ！',
+          echo3: '古代巨神が覚醒しました！ 4つのルーンをすべて起動して結界を破り、気絶中に[E]キーでトドメを刺してください！'
+        },
+        skills: {
+          explorersLens: { name: '秘術の眼差し', desc: '隠された壁の亀裂やトラップ境界を可視化します。', cost: 25 },
+          secretSensor: { name: '遺物探知', desc: '未開封の宝箱に接近するとチャイム音が響き渡ります。', cost: 30 },
+          featherRoll: { name: '羽根ローリング', desc: 'ダッシュ距離が伸び、クールダウンが短縮されます。', cost: 35 },
+          sphereDash: { name: 'スフィアダッシュ', desc: 'ダッシュ時に衝撃波を放ち、周囲を弾き飛ばします。', cost: 45 },
+          insightEcho: { name: 'エコーの慧眼', desc: 'トラップ作動前に警告を発し、謎解きの手がかりを与えます。', cost: 30 },
+          aetherExtend: { name: 'エーテル過充電', desc: '最大体力をハート+1増加させ、スタミナを回復します。', cost: 40 }
+        }
+      },
+      en: {
+        gameTitle: 'Guardians of the Ruins: The Lost Chronicle',
+        gameSubtitle: 'The Lost Chronicle',
+        gameDesc: 'Awaken in forgotten stone chambers. Dodge lethal spike traps, push ancient blocks, manipulate optical laser mirrors, solve celestial puzzles, and vanquish the Prime Titan.',
+        startBtn: 'Begin Adventure [Space / Enter]',
+        stages: [
+          { title: 'Stage 1', subtitle: 'The Gateway' },
+          { title: 'Stage 2', subtitle: 'The Water Chamber' },
+          { title: 'Stage 3', subtitle: 'Heart of the Ruins' }
+        ],
+        prompts: {
+          echo: '[E] Talk with Echo',
+          stele: '[E] Read Central Celestial Altar',
+          steleSun: '[E] ① Inspect Sun Stele',
+          steleMoon: '[E] ② Inspect Moon Stele',
+          steleStar: '[E] ③ Inspect Star Stele',
+          monolith: '[E] Solve Monolith Riddle',
+          chest: '[E] Open Chest',
+          mirror: '[E] Rotate Mirror',
+          boss: '[E] Strike Stunned Titan!'
+        },
+        dialogues: {
+          echo1: 'Greetings, seeker. I am Echo.\n\nUse WASD to move and Space to Roll through spikes with brief invulnerability! Step on the 3 Celestial Plates in sacred order: ① Sun ➔ ② Moon ➔ ③ Star.',
+          stele1: '"Before the doorway will yield, honor the three celestial steles in sacred order:\n\n[ORDER] 1. Golden Sun (☀) ➔ 2. Silvery Moon (☽) ➔ 3. Purple Star (★)\n\nTread upon the corresponding emblem plates in sequence to unbar the seal."',
+          steleSun: '"First Celestial Body: The Radiant Golden Sun (Sun ☀). The initial plate in the sacred triad to be awakened."',
+          steleMoon: '"Second Celestial Body: The Silvery Moon (Moon ☽). The second plate to tread upon following the Sun."',
+          steleStar: '"Third Celestial Body: The Cosmic Star (Star ★). The final plate that breaks the seals and unbars the portal."',
+          echo2: 'The Water Chamber holds optical conduits. Rotate mirrors with [E] to reflect the laser into the crystal, and push blocks onto fire vents! Crouch with [C] or [Shift] to duck under high flames.',
+          monolithQ: '"What flows without lungs, carves solid granite without hammer, and slakes the desert yet drowns kingdoms?"',
+          monolithChoices: [
+            { text: '1. The Winds of Time', correct: false, resp: 'The stone groans in disappointment. "Wind cannot quench the thirsty throat."' },
+            { text: '2. Pure Water', correct: true, resp: 'The monolith hums with brilliant emerald luminescence! The way is open.' },
+            { text: '3. Molten Lava', correct: false, resp: 'The glyphs flicker red. "Lava brings only ash and ruin."' }
+          ],
+          ordo: 'Hehehe! Greetings, mortal bonebag! Press [K] anytime to spend your coins on the 6 Sanctum Upgrades!',
+          echo3: 'BEHOLD! Aethelgard the Titan! Activate all FOUR quadrant runes to disable his shield, then strike with [E] while he is stunned!'
+        },
+        skills: {
+          explorersLens: { name: "Explorer's Lens", desc: 'Reveals concealed wall fissures and trap boundaries.', cost: 25 },
+          secretSensor: { name: 'Secret Sensor', desc: 'Plays a celestial chime when near unopened chests.', cost: 30 },
+          featherRoll: { name: 'Feather Roll', desc: '+40% dash distance, faster stamina cooldown.', cost: 35 },
+          sphereDash: { name: 'Sphere Dash', desc: 'Dash creates a kinetic shockwave damaging surroundings.', cost: 45 },
+          insightEcho: { name: 'Insight Echo', desc: 'Echo warns of upcoming hazards and gives riddle lore.', cost: 30 },
+          aetherExtend: { name: 'Aether Extend', desc: 'Permanently increases Max Health by +1 Heart.', cost: 40 }
+        }
+      }
+    };
+
+    let currentLang = 'ko';
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      const t = I18N[lang];
+      document.getElementById('hud-lang-label').innerText = lang.toUpperCase();
+      document.getElementById('start-desc').innerText = t.gameDesc;
+      document.getElementById('start-btn').innerText = t.startBtn;
+
+      ['ko', 'ja', 'en'].forEach(l => {
+        const btn = document.getElementById('lang-btn-' + l);
+        if (btn) btn.className = l === lang ? 'btn btn-gold' : 'btn';
+      });
+
+      renderStartTitleBanner();
+      updateHud();
+      renderSkillCards();
+    }
+
+    function cycleLanguage() {
+      const order = ['ko', 'ja', 'en'];
+      const next = order[(order.indexOf(currentLang) + 1) % order.length];
+      setLanguage(next);
+      sndCoin();
+    }
+
+    /* ==========================================================================
+       2. PROCEDURAL PIXEL ART BAKER (SpriteBaker)
+       Pre-renders multi-shaded 16-bit pixel art textures onto offscreen canvases!
+       Zero broken sprite-sheet crops. Zero black hole artifacts.
+       ========================================================================== */
+    class SpriteBaker {
+      constructor() {
+        this.cache = {};
+        this.init();
+      }
+
+      createCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c;
+      }
+
+      init() {
+        // --- A. FLOOR TILES (32x32) ---
+        this.cache['floor_normal'] = this.bakeFloorNormal();
+        this.cache['floor_cracked'] = this.bakeFloorCracked();
+        this.cache['floor_moss'] = this.bakeFloorMoss();
+        this.cache['floor_rune'] = this.bakeFloorRune();
+        this.cache['water'] = this.bakeWaterTile();
+
+        // --- B. WALL TILES (32x32) ---
+        this.cache['wall_brick'] = this.bakeWallBrick();
+        this.cache['wall_vine'] = this.bakeWallVine();
+
+        // --- C. KAEL ANIMATIONS (32x32) ---
+        ['down', 'up', 'left', 'right'].forEach(dir => {
+          this.cache[`kael_idle_${dir}`] = this.bakeKael(dir, 'idle', 0);
+          this.cache[`kael_idle2_${dir}`] = this.bakeKael(dir, 'idle', 1);
+          this.cache[`kael_run0_${dir}`] = this.bakeKael(dir, 'run', 0);
+          this.cache[`kael_run1_${dir}`] = this.bakeKael(dir, 'run', 1);
+          this.cache[`kael_run2_${dir}`] = this.bakeKael(dir, 'run', 2);
+          this.cache[`kael_run3_${dir}`] = this.bakeKael(dir, 'run', 3);
+          this.cache[`kael_crouch_${dir}`] = this.bakeKael(dir, 'crouch', 0);
+        });
+
+        // Kael Roll/Dash frames
+        for (let r = 0; r < 4; r++) {
+          this.cache[`kael_roll_${r}`] = this.bakeKaelRoll(r);
+        }
+
+        // --- D. TRAPS & PUZZLE OBJECTS (32x32 & 32x64) ---
+        this.cache['spike_down'] = this.bakeSpikeTrap(false);
+        this.cache['spike_up'] = this.bakeSpikeTrap(true);
+        this.cache['dragon_vent'] = this.bakeDragonVent();
+        for (let f = 0; f < 4; f++) {
+          this.cache[`flame_${f}`] = this.bakeFlameBurst(f);
+        }
+        this.cache['push_block'] = this.bakePushBlock();
+        this.cache['plate_up'] = this.bakePressurePlate(false);
+        this.cache['plate_down'] = this.bakePressurePlate(true);
+        // Celestial Sun / Moon / Star Plates (Unpressed & Pressed states)
+        this.cache['plate_sun_up'] = this.bakeCelestialPlate('sun', false);
+        this.cache['plate_sun_down'] = this.bakeCelestialPlate('sun', true);
+        this.cache['plate_moon_up'] = this.bakeCelestialPlate('moon', false);
+        this.cache['plate_moon_down'] = this.bakeCelestialPlate('moon', true);
+        this.cache['plate_star_up'] = this.bakeCelestialPlate('star', false);
+        this.cache['plate_star_down'] = this.bakeCelestialPlate('star', true);
+
+        // Celestial Marker Steles & Frieze Tablet
+        this.cache['stele_sun'] = this.bakeCelestialStele('sun');
+        this.cache['stele_moon'] = this.bakeCelestialStele('moon');
+        this.cache['stele_star'] = this.bakeCelestialStele('star');
+        this.cache['celestial_frieze'] = this.bakeCelestialFrieze();
+        [0, 90, 180, 270].forEach(deg => {
+          this.cache[`mirror_${deg}`] = this.bakeMirror(deg);
+        });
+        this.cache['monolith_dormant'] = this.bakeMonolith(false);
+        this.cache['monolith_active'] = this.bakeMonolith(true);
+
+        // --- E. NPCS (In-World & Portraits) ---
+        for (let w = 0; w < 4; w++) {
+          this.cache[`echo_wisp_${w}`] = this.bakeEchoWisp(w);
+        }
+        this.cache['echo_portrait'] = this.bakeEchoPortrait();
+        this.cache['ordo_npc'] = this.bakeOrdoNPC();
+        this.cache['ordo_portrait'] = this.bakeOrdoPortrait();
+
+        // --- F. SKILL ICONS (32x32) ---
+        ['explorersLens', 'secretSensor', 'featherRoll', 'sphereDash', 'insightEcho', 'aetherExtend'].forEach(k => {
+          this.cache[`skill_${k}`] = this.bakeSkillIcon(k);
+        });
+      }
+
+      /* 1. Floor Normal: Warm sandstone #8c7d65, bevel #a6967c, mortar #4a4134, zero black holes! */
+      bakeFloorNormal() {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        // Base sandstone
+        ctx.fillStyle = '#8c7d65';
+        ctx.fillRect(0, 0, 32, 32);
+
+        // Highlight top/left bevel
+        ctx.fillStyle = '#a6967c';
+        ctx.fillRect(1, 1, 30, 2);
+        ctx.fillRect(1, 1, 2, 30);
+
+        // Shadow bottom/right bevel
+        ctx.fillStyle = '#6b5e4a';
+        ctx.fillRect(1, 29, 30, 2);
+        ctx.fillRect(29, 1, 2, 30);
+
+        // Dark mortar perimeter
+        ctx.fillStyle = '#4a4134';
+        ctx.fillRect(0, 0, 32, 1);
+        ctx.fillRect(0, 0, 1, 32);
+        ctx.fillRect(0, 31, 32, 1);
+        ctx.fillRect(31, 0, 1, 32);
+
+        // Dithered stone speckle noise
+        ctx.fillStyle = '#7a6c56';
+        ctx.fillRect(5, 7, 2, 2);
+        ctx.fillRect(18, 9, 2, 2);
+        ctx.fillRect(10, 20, 2, 2);
+        ctx.fillRect(23, 19, 2, 2);
+        ctx.fillStyle = '#9b8b73';
+        ctx.fillRect(8, 12, 2, 2);
+        ctx.fillRect(21, 14, 2, 2);
+        ctx.fillRect(14, 24, 2, 2);
+        return c;
+      }
+
+      /* 2. Floor Cracked: Sandstone with deep branching fissure #302a22 */
+      bakeFloorCracked() {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        ctx.drawImage(this.cache['floor_normal'], 0, 0);
+
+        ctx.fillStyle = '#302a22';
+        ctx.fillRect(6, 6, 8, 2);
+        ctx.fillRect(12, 8, 2, 7);
+        ctx.fillRect(14, 13, 8, 2);
+        ctx.fillRect(20, 15, 2, 9);
+        ctx.fillRect(16, 22, 6, 2);
+
+        // Faint glowing cyan aether light inside fissure
+        ctx.fillStyle = '#00e5ff';
+        ctx.fillRect(9, 7, 2, 1);
+        ctx.fillRect(13, 11, 1, 3);
+        ctx.fillRect(17, 14, 3, 1);
+        ctx.fillRect(21, 18, 1, 3);
+        return c;
+      }
+
+      /* 3. Floor Moss: Sandstone with organic green moss patches */
+      bakeFloorMoss() {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        ctx.drawImage(this.cache['floor_normal'], 0, 0);
+
+        // Dark moss
+        ctx.fillStyle = '#4d6e38';
+        ctx.fillRect(4, 4, 10, 8);
+        ctx.fillRect(3, 7, 12, 4);
+        ctx.fillRect(18, 16, 11, 10);
+        ctx.fillRect(16, 19, 14, 6);
+
+        // Bright moss highlight
+        ctx.fillStyle = '#658c49';
+        ctx.fillRect(6, 5, 6, 4);
+        ctx.fillRect(20, 18, 7, 5);
+        ctx.fillStyle = '#84ab5c';
+        ctx.fillRect(7, 6, 3, 2);
+        ctx.fillRect(22, 19, 3, 2);
+        return c;
+      }
+
+      /* 4. Floor Rune: Recessed neon-cyan rune glyph */
+      bakeFloorRune() {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        ctx.drawImage(this.cache['floor_normal'], 0, 0);
+
+        // Carved rune groove shadow
+        ctx.strokeStyle = '#3b342a';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(6, 6, 20, 20);
+
+        // Glowing cyan groove
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(6, 6, 20, 20);
+
+        // Central rune symbol 'ᚱ'
+        ctx.fillStyle = '#00e5ff';
+        ctx.font = '700 12px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ᚱ', 16, 20);
+        return c;
+      }
+
+      /* 5. Water Tile: Cobalt deep water with animated ripple lines */
+      bakeWaterTile() {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f2942';
+        ctx.fillRect(0, 0, 32, 32);
+        ctx.fillStyle = '#0369a1';
+        ctx.fillRect(2, 2, 28, 28);
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(4, 8, 24, 6);
+        ctx.fillRect(4, 20, 24, 6);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(8, 9, 8, 2);
+        ctx.fillRect(18, 21, 6, 2);
+        return c;
+      }
+
+      /* 6. Wall Brick: 3D-style stone bricks #5c5243, #736755, mortar #3b342a */
+      bakeWallBrick() {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        // Mortar base
+        ctx.fillStyle = '#3b342a';
+        ctx.fillRect(0, 0, 32, 32);
+
+        // Top Brick Row
+        ctx.fillStyle = '#5c5243';
+        ctx.fillRect(1, 1, 30, 14);
+        ctx.fillStyle = '#736755';
+        ctx.fillRect(2, 2, 28, 11);
+        ctx.fillStyle = '#8c7d65'; // Top highlight
+        ctx.fillRect(2, 2, 28, 2);
+
+        // Bottom Brick Row
+        ctx.fillStyle = '#5c5243';
+        ctx.fillRect(1, 17, 30, 14);
+        ctx.fillStyle = '#736755';
+        ctx.fillRect(2, 18, 28, 11);
+        ctx.fillStyle = '#8c7d65';
+        ctx.fillRect(2, 18, 28, 2);
+
+        // Brick vertical dividers
+        ctx.fillStyle = '#3b342a';
+        ctx.fillRect(15, 1, 2, 14);
+        return c;
+      }
+
+      /* 7. Wall Vine: Wall brick with hanging pixel ivy tendrils */
+      bakeWallVine() {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        ctx.drawImage(this.cache['wall_brick'], 0, 0);
+
+        // Dark ivy vine
+        ctx.fillStyle = '#3a5f27';
+        ctx.fillRect(4, 0, 6, 8);
+        ctx.fillRect(6, 8, 4, 7);
+        ctx.fillRect(8, 15, 3, 5);
+        ctx.fillRect(20, 0, 8, 11);
+        ctx.fillRect(22, 11, 5, 8);
+
+        // Bright ivy leaves
+        ctx.fillStyle = '#58873e';
+        ctx.fillRect(5, 2, 4, 4);
+        ctx.fillRect(7, 9, 3, 4);
+        ctx.fillRect(21, 2, 5, 6);
+        ctx.fillRect(23, 12, 3, 5);
+        return c;
+      }
+
+      /* 8. Main Character Kael: Crisp 16-bit 32x32 Explorer Sprite */
+      bakeKael(facing, state, step) {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+
+        const isCrouch = (state === 'crouch');
+        const yOff = isCrouch ? 7 : (state === 'idle' && step === 1 ? 1 : 0);
+
+        // Shadow under character
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(16, 29, 9, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Stride leg swing offset for running
+        let lLegY = 0, rLegY = 0;
+        if (state === 'run') {
+          if (step === 0) { lLegY = -2; rLegY = 2; }
+          else if (step === 1) { lLegY = 0; rLegY = 0; }
+          else if (step === 2) { lLegY = 2; rLegY = -2; }
+          else { lLegY = 0; rLegY = 0; }
+        }
+
+        // --- Boots & Trousers ---
+        ctx.fillStyle = '#334155'; // Dark Trousers
+        ctx.fillRect(11, 20 + yOff, 4, 6 + (isCrouch ? -3 : lLegY));
+        ctx.fillRect(17, 20 + yOff, 4, 6 + (isCrouch ? -3 : rLegY));
+
+        ctx.fillStyle = '#3b2314'; // Sturdy Boots
+        ctx.fillRect(10, 25 + yOff + (isCrouch ? -3 : lLegY), 5, 4);
+        ctx.fillRect(17, 25 + yOff + (isCrouch ? -3 : rLegY), 5, 4);
+
+        // --- Backpack (visible on sides and back, or crouch) ---
+        if (facing !== 'down' || isCrouch) {
+          ctx.fillStyle = '#855839'; // Leather Backpack
+          ctx.fillRect(facing === 'right' ? 8 : 19, 10 + yOff, 6, 10);
+          ctx.fillStyle = '#f59e0b'; // Gold Buckle
+          ctx.fillRect(facing === 'right' ? 9 : 20, 14 + yOff, 2, 2);
+        }
+
+        // --- Blue Tunic & Brown Explorer Jacket ---
+        ctx.fillStyle = '#2b5b84'; // Blue Tunic
+        ctx.fillRect(12, 11 + yOff, 8, 9);
+
+        ctx.fillStyle = '#6b442a'; // Brown Leather Jacket
+        ctx.fillRect(10, 10 + yOff, 3, 10);
+        ctx.fillRect(19, 10 + yOff, 3, 10);
+
+        // Glowing Cyan 'Explorer's Lens' Pendant on chest
+        if (facing !== 'up') {
+          ctx.fillStyle = '#00ffff';
+          ctx.fillRect(15, 14 + yOff, 2, 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(15, 14 + yOff, 1, 1);
+        }
+
+        // --- Head & Skin ---
+        ctx.fillStyle = '#f2c299'; // Skin tone
+        ctx.fillRect(12, 3 + yOff, 8, 8);
+
+        // Sandy-Brown Messy Hair
+        ctx.fillStyle = '#b8864c';
+        ctx.fillRect(11, 1 + yOff, 10, 5);
+        ctx.fillRect(10, 3 + yOff, 3, 4);
+        ctx.fillRect(19, 3 + yOff, 3, 4);
+        ctx.fillStyle = '#8f6130'; // Shadow hair strands
+        ctx.fillRect(12, 0 + yOff, 6, 2);
+
+        // Eyes based on direction
+        ctx.fillStyle = '#1e293b';
+        if (facing === 'down') {
+          ctx.fillRect(13, 6 + yOff, 2, 2);
+          ctx.fillRect(17, 6 + yOff, 2, 2);
+        } else if (facing === 'right') {
+          ctx.fillRect(17, 6 + yOff, 2, 2);
+        } else if (facing === 'left') {
+          ctx.fillRect(13, 6 + yOff, 2, 2);
+        }
+
+        return c;
+      }
+
+      /* 9. Kael Roll: Spinning tumble with cyan afterimage trails */
+      bakeKaelRoll(rotStep) {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+
+        // Cyan speed blur afterimage
+        ctx.fillStyle = 'rgba(0, 229, 255, 0.4)';
+        ctx.beginPath();
+        ctx.arc(16, 17, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(16, 16);
+        ctx.rotate((rotStep * 90 * Math.PI) / 180);
+
+        // Compact rolling ball pose
+        ctx.fillStyle = '#6b442a'; // Jacket
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#b8864c'; // Hair
+        ctx.fillRect(-6, -8, 12, 5);
+
+        ctx.fillStyle = '#2b5b84'; // Tunic
+        ctx.fillRect(-4, 0, 8, 6);
+
+        ctx.fillStyle = '#00ffff'; // Glowing lens spin
+        ctx.fillRect(-1, -1, 3, 3);
+
+        ctx.restore();
+        return c;
+      }
+
+      /* 10. Spike Trap: Recessed dark holes; active 6 metallic silver spikes */
+      bakeSpikeTrap(isActive) {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        // Sandstone floor plate
+        ctx.drawImage(this.cache['floor_normal'], 0, 0);
+
+        const spikeCoords = [
+          [8, 9], [16, 9], [24, 9],
+          [8, 21], [16, 21], [24, 21]
+        ];
+
+        if (!isActive) {
+          // Inactive: Recessed dark holes
+          ctx.fillStyle = '#221d17';
+          spikeCoords.forEach(([sx, sy]) => {
+            ctx.fillRect(sx - 2, sy - 2, 5, 5);
+          });
+        } else {
+          // Active: 6 Sharp metallic-shaded silver spikes (#d9e2ec, #829ab1, #334e68)
+          spikeCoords.forEach(([sx, sy]) => {
+            // Hole base
+            ctx.fillStyle = '#221d17';
+            ctx.fillRect(sx - 2, sy + 3, 5, 3);
+
+            // Spike body
+            ctx.fillStyle = '#334e68';
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - 7);
+            ctx.lineTo(sx - 3, sy + 4);
+            ctx.lineTo(sx + 3, sy + 4);
+            ctx.fill();
+
+            // Silver highlight
+            ctx.fillStyle = '#829ab1';
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - 7);
+            ctx.lineTo(sx - 1, sy + 4);
+            ctx.lineTo(sx + 2, sy + 4);
+            ctx.fill();
+
+            // Gleaming tip
+            ctx.fillStyle = '#d9e2ec';
+            ctx.fillRect(sx - 1, sy - 6, 2, 3);
+          });
+        }
+        return c;
+      }
+
+      /* 11. Dragon Vent Block */
+      bakeDragonVent() {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        ctx.drawImage(this.cache['wall_brick'], 0, 0);
+
+        // Dragon Face Carving
+        ctx.fillStyle = '#3b342a';
+        ctx.fillRect(6, 6, 20, 20);
+
+        // Glowing orange eyes
+        ctx.fillStyle = '#ff9900';
+        ctx.fillRect(9, 10, 4, 3);
+        ctx.fillRect(19, 10, 4, 3);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(10, 11, 2, 1);
+        ctx.fillRect(20, 11, 2, 1);
+
+        // Dragon mouth vent
+        ctx.fillStyle = '#1c1917';
+        ctx.fillRect(11, 18, 10, 8);
+        return c;
+      }
+
+      /* 12. Animated Multi-Layered Pixel Flame Burst */
+      bakeFlameBurst(step) {
+        const c = this.createCanvas(32, 48);
+        const ctx = c.getContext('2d');
+        const heights = [20, 36, 44, 28];
+        const h = heights[step];
+
+        // Red outer fire
+        ctx.fillStyle = '#ff3300';
+        ctx.beginPath();
+        ctx.moveTo(10, 0);
+        ctx.lineTo(16, h);
+        ctx.lineTo(22, 0);
+        ctx.fill();
+
+        // Orange middle core
+        ctx.fillStyle = '#ff9900';
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(16, h * 0.75);
+        ctx.lineTo(20, 0);
+        ctx.fill();
+
+        // Yellow hot core
+        ctx.fillStyle = '#ffff00';
+        ctx.fillRect(14, 0, 4, h * 0.4);
+        return c;
+      }
+
+      /* 13. Pushable Stone Block: 3D Beveled Crate with carved arrows */
+      bakePushBlock() {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        // Outer bevel
+        ctx.fillStyle = '#5c5243';
+        ctx.fillRect(0, 0, 32, 32);
+        ctx.fillStyle = '#a6967c';
+        ctx.fillRect(1, 1, 30, 2);
+        ctx.fillRect(1, 1, 2, 30);
+        ctx.fillStyle = '#8c7d65';
+        ctx.fillRect(3, 3, 26, 26);
+
+        // Inner decorative ruin frame
+        ctx.strokeStyle = '#4a4134';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(6, 6, 20, 20);
+
+        // Directional arrows (^, v, <, >)
+        ctx.fillStyle = '#26221d';
+        ctx.font = '700 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲', 16, 12);
+        ctx.fillText('▼', 16, 26);
+        ctx.fillText('◄', 10, 19);
+        ctx.fillText('►', 22, 19);
+
+        // Center jewel dot
+        ctx.fillStyle = '#00ffff';
+        ctx.fillRect(14, 14, 4, 4);
+        return c;
+      }
+
+      /* 14. Pressure Plate (Up & Down with glowing R rune) */
+      bakePressurePlate(isPressed) {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+
+        if (!isPressed) {
+          // Raised unpressed plate
+          ctx.fillStyle = '#5a5040';
+          ctx.fillRect(2, 2, 28, 28);
+          ctx.fillStyle = '#8c7d65';
+          ctx.fillRect(4, 4, 24, 24);
+          ctx.fillStyle = '#6b5e4a';
+          ctx.font = '700 12px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('ᚱ', 16, 20);
+        } else {
+          // Depressed glowing cyan plate
+          ctx.fillStyle = '#0f2942';
+          ctx.fillRect(2, 2, 28, 28);
+          ctx.strokeStyle = '#00ffff';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(4, 4, 24, 24);
+
+          // Glowing cyan R rune
+          ctx.fillStyle = '#00ffff';
+          ctx.font = '700 13px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('ᚱ', 16, 21);
+        }
+        return c;
+      }
+
+      /* 14-B. Celestial Pressure Plates (Sun, Moon, Star) */
+      bakeCelestialPlate(type, isPressed) {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+
+        if (type === 'sun') {
+          // --- SUN PLATE (해/태양 발판 ☀) ---
+          if (!isPressed) {
+            // Raised Bronze-Amber Stone Bezel
+            ctx.fillStyle = '#451a03';
+            ctx.fillRect(1, 1, 30, 30);
+            ctx.fillStyle = '#78350f';
+            ctx.fillRect(3, 3, 26, 26);
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(3, 3, 26, 2);
+            ctx.fillRect(3, 3, 2, 26);
+
+            // Carved Solar Orbit Ring
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(16, 16, 9, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 8 Golden Solar Rays
+            ctx.fillStyle = '#d97706';
+            ctx.fillRect(15, 6, 2, 4);
+            ctx.fillRect(15, 22, 2, 4);
+            ctx.fillRect(6, 15, 4, 2);
+            ctx.fillRect(22, 15, 4, 2);
+            ctx.fillRect(9, 9, 2, 2);
+            ctx.fillRect(21, 9, 2, 2);
+            ctx.fillRect(9, 21, 2, 2);
+            ctx.fillRect(21, 21, 2, 2);
+
+            // Central Sun Disc
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(16, 16, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(15, 15, 2, 2);
+          } else {
+            // Depressed Sunken Glowing Sun Plate
+            ctx.fillStyle = '#1c0b02';
+            ctx.fillRect(1, 1, 30, 30);
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(3, 3, 26, 26);
+
+            // Radiant Solar Aura
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.45)';
+            ctx.beginPath();
+            ctx.arc(16, 16, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Blazing 8 Golden Rays
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(15, 4, 2, 5);
+            ctx.fillRect(15, 23, 2, 5);
+            ctx.fillRect(4, 15, 5, 2);
+            ctx.fillRect(23, 15, 5, 2);
+            ctx.fillRect(8, 8, 3, 3);
+            ctx.fillRect(21, 8, 3, 3);
+            ctx.fillRect(8, 21, 3, 3);
+            ctx.fillRect(21, 21, 3, 3);
+
+            // Blazing Sun Disc
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(16, 16, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(16, 16, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Solar sparks at 4 corners
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(5, 5, 2, 2);
+            ctx.fillRect(25, 5, 2, 2);
+            ctx.fillRect(5, 25, 2, 2);
+            ctx.fillRect(25, 25, 2, 2);
+          }
+        } else if (type === 'moon') {
+          // --- MOON PLATE (달 발판 ☽) ---
+          if (!isPressed) {
+            // Raised Midnight Teal Stone Bezel
+            ctx.fillStyle = '#083344';
+            ctx.fillRect(1, 1, 30, 30);
+            ctx.fillStyle = '#155e75';
+            ctx.fillRect(3, 3, 26, 26);
+            ctx.fillStyle = '#0e7490';
+            ctx.fillRect(3, 3, 26, 2);
+            ctx.fillRect(3, 3, 2, 26);
+
+            // Carved Lunar Ring
+            ctx.strokeStyle = '#083344';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.arc(16, 16, 9, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Carved Crescent Moon (facing right)
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(15, 16, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#155e75';
+            ctx.beginPath();
+            ctx.arc(18, 15, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Silver highlight
+            ctx.fillStyle = '#e0f2fe';
+            ctx.fillRect(12, 13, 2, 2);
+            ctx.fillRect(11, 15, 2, 3);
+            ctx.fillRect(12, 18, 2, 2);
+
+            // Tiny star dots
+            ctx.fillStyle = '#7dd3fc';
+            ctx.fillRect(22, 11, 2, 2);
+            ctx.fillRect(20, 21, 2, 2);
+          } else {
+            // Depressed Glowing Moon Plate
+            ctx.fillStyle = '#031720';
+            ctx.fillRect(1, 1, 30, 30);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(3, 3, 26, 26);
+
+            // Cyan Moonlight Aura
+            ctx.fillStyle = 'rgba(6, 182, 212, 0.45)';
+            ctx.beginPath();
+            ctx.arc(16, 16, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Glowing Crescent Moon
+            ctx.fillStyle = '#67e8f9';
+            ctx.beginPath();
+            ctx.arc(15, 16, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#031720';
+            ctx.beginPath();
+            ctx.arc(19, 15, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Pure White Highlight
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(11, 13, 2, 3);
+            ctx.fillRect(10, 16, 2, 3);
+            ctx.fillRect(11, 19, 2, 2);
+
+            // Glowing cyan corner stars
+            ctx.fillStyle = '#a5f3fc';
+            ctx.fillRect(23, 10, 2, 2);
+            ctx.fillRect(22, 21, 2, 2);
+            ctx.fillRect(5, 5, 2, 2);
+            ctx.fillRect(25, 25, 2, 2);
+          }
+        } else if (type === 'star') {
+          // --- STAR PLATE (별 발판 ★) ---
+          if (!isPressed) {
+            // Raised Obsidian Purple Stone Bezel
+            ctx.fillStyle = '#3b0764';
+            ctx.fillRect(1, 1, 30, 30);
+            ctx.fillStyle = '#581c87';
+            ctx.fillRect(3, 3, 26, 26);
+            ctx.fillStyle = '#7e22ce';
+            ctx.fillRect(3, 3, 26, 2);
+            ctx.fillRect(3, 3, 2, 26);
+
+            // Carved Astral Compass / 8-pointed star
+            ctx.fillStyle = '#c084fc';
+            ctx.beginPath();
+            ctx.moveTo(16, 6);
+            ctx.lineTo(19, 16);
+            ctx.lineTo(16, 26);
+            ctx.lineTo(13, 16);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(6, 16);
+            ctx.lineTo(16, 13);
+            ctx.lineTo(26, 16);
+            ctx.lineTo(16, 19);
+            ctx.closePath();
+            ctx.fill();
+
+            // Diagonal small diamonds
+            ctx.fillStyle = '#e9d5ff';
+            ctx.fillRect(10, 10, 2, 2);
+            ctx.fillRect(20, 10, 2, 2);
+            ctx.fillRect(10, 20, 2, 2);
+            ctx.fillRect(20, 20, 2, 2);
+
+            // Central gem
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(15, 15, 2, 2);
+          } else {
+            // Depressed Glowing Star Plate
+            ctx.fillStyle = '#18022b';
+            ctx.fillRect(1, 1, 30, 30);
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(3, 3, 26, 26);
+
+            // Astral Purple Halo
+            ctx.fillStyle = 'rgba(168, 85, 247, 0.45)';
+            ctx.beginPath();
+            ctx.arc(16, 16, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Radiant 8-pointed Star
+            ctx.fillStyle = '#e879f9';
+            ctx.beginPath();
+            ctx.moveTo(16, 4);
+            ctx.lineTo(20, 16);
+            ctx.lineTo(16, 28);
+            ctx.lineTo(12, 16);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(4, 16);
+            ctx.lineTo(16, 12);
+            ctx.lineTo(28, 16);
+            ctx.lineTo(16, 20);
+            ctx.closePath();
+            ctx.fill();
+
+            // Diagonal star points
+            ctx.fillStyle = '#f3e8ff';
+            ctx.fillRect(9, 9, 3, 3);
+            ctx.fillRect(20, 9, 3, 3);
+            ctx.fillRect(9, 20, 3, 3);
+            ctx.fillRect(20, 20, 3, 3);
+
+            // Brilliant white star center
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(14, 14, 4, 4);
+
+            // Starlight sparks
+            ctx.fillStyle = '#f5d0fe';
+            ctx.fillRect(5, 5, 2, 2);
+            ctx.fillRect(25, 5, 2, 2);
+            ctx.fillRect(5, 25, 2, 2);
+            ctx.fillRect(25, 25, 2, 2);
+          }
+        }
+        return c;
+      }
+
+      /* 14-C. Dedicated Celestial Marker Steles (32x48) */
+      bakeCelestialStele(type) {
+        const c = this.createCanvas(32, 48);
+        const ctx = c.getContext('2d');
+
+        // Base plinth
+        ctx.fillStyle = '#2d251d';
+        ctx.fillRect(2, 40, 28, 8);
+        ctx.fillStyle = '#5c4e3c';
+        ctx.fillRect(4, 38, 24, 4);
+
+        // Pillar shaft
+        ctx.fillStyle = '#3a3227';
+        ctx.fillRect(6, 6, 20, 34);
+        ctx.fillStyle = '#786650';
+        ctx.fillRect(7, 7, 18, 32);
+
+        // Pillar bevel and ivy creeping
+        ctx.fillStyle = '#948067';
+        ctx.fillRect(7, 7, 2, 32);
+        ctx.fillRect(7, 7, 18, 2);
+        ctx.fillStyle = '#262018';
+        ctx.fillRect(23, 7, 2, 32);
+
+        // Creeping ancient vine
+        ctx.fillStyle = '#3f6212';
+        ctx.fillRect(5, 22, 3, 6);
+        ctx.fillRect(7, 26, 2, 4);
+        ctx.fillRect(23, 14, 3, 8);
+        ctx.fillStyle = '#65a30d';
+        ctx.fillRect(6, 24, 2, 2);
+        ctx.fillRect(23, 16, 2, 3);
+
+        // Recessed inscribed tablet area
+        ctx.fillStyle = '#1c1712';
+        ctx.fillRect(9, 10, 14, 24);
+
+        if (type === 'sun') {
+          // Golden Sun Emblem & Roman I
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.4)';
+          ctx.beginPath();
+          ctx.arc(16, 17, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(16, 17, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Sun rays
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillRect(15, 12, 2, 2);
+          ctx.fillRect(15, 20, 2, 2);
+          ctx.fillRect(11, 16, 2, 2);
+          ctx.fillRect(19, 16, 2, 2);
+
+          // Roman numeral 'I'
+          ctx.fillStyle = '#fde047';
+          ctx.font = '700 8px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('I', 16, 31);
+        } else if (type === 'moon') {
+          // Silvery Crescent Moon Emblem & Roman II
+          ctx.fillStyle = 'rgba(6, 182, 212, 0.4)';
+          ctx.beginPath();
+          ctx.arc(16, 17, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(15, 17, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#1c1712';
+          ctx.beginPath();
+          ctx.arc(17, 16, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(13, 16, 2, 2);
+
+          // Roman numeral 'II'
+          ctx.fillStyle = '#67e8f9';
+          ctx.font = '700 8px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('II', 16, 31);
+        } else if (type === 'star') {
+          // Violet Star Emblem & Roman III
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.4)';
+          ctx.beginPath();
+          ctx.arc(16, 17, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#c084fc';
+          ctx.fillRect(15, 13, 2, 8);
+          ctx.fillRect(12, 16, 8, 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(15, 16, 2, 2);
+
+          // Roman numeral 'III'
+          ctx.fillStyle = '#e879f9';
+          ctx.font = '700 8px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('III', 16, 31);
+        }
+        return c;
+      }
+
+      /* 14-D. Celestial Guidance Triad Frieze (160x28) */
+      bakeCelestialFrieze() {
+        const c = this.createCanvas(160, 28);
+        const ctx = c.getContext('2d');
+
+        // Carved stone frieze tablet base
+        ctx.fillStyle = '#2d251d';
+        ctx.fillRect(0, 0, 160, 28);
+        ctx.fillStyle = '#4a3f31';
+        ctx.fillRect(2, 2, 156, 24);
+
+        // Highlight border
+        ctx.fillStyle = '#786650';
+        ctx.fillRect(2, 2, 156, 2);
+        ctx.fillRect(2, 2, 2, 24);
+        ctx.fillStyle = '#1c1712';
+        ctx.fillRect(2, 24, 156, 2);
+        ctx.fillRect(156, 2, 2, 24);
+
+        // 1. Sun icon & text
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(18, 14, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '700 9px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('1.SUN', 27, 17);
+
+        // Arrow 1
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('➔', 62, 17);
+
+        // 2. Moon icon & text
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(80, 14, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#4a3f31';
+        ctx.beginPath();
+        ctx.arc(82, 13, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillText('2.MOON', 88, 17);
+
+        // Arrow 2
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('➔', 127, 17);
+
+        // 3. Star icon & text
+        ctx.fillStyle = '#c084fc';
+        ctx.fillRect(139, 10, 2, 8);
+        ctx.fillRect(136, 13, 8, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(139, 13, 2, 2);
+        ctx.fillStyle = '#f3e8ff';
+        ctx.fillText('3.STAR', 147, 17);
+
+        return c;
+      }
+
+      /* 15. Rotatable Mirror Stand */
+      bakeMirror(angle) {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        ctx.save();
+        ctx.translate(16, 16);
+        ctx.rotate((angle * Math.PI) / 180);
+
+        // Stone Base
+        ctx.fillStyle = '#4a4134';
+        ctx.beginPath();
+        ctx.arc(0, 0, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#736755';
+        ctx.beginPath();
+        ctx.arc(0, 0, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 45° angled silver mirror surface
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-9, -9);
+        ctx.lineTo(9, 9);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-7, -7);
+        ctx.lineTo(7, 7);
+        ctx.stroke();
+
+        ctx.restore();
+        return c;
+      }
+
+      /* 16. Ancient Monolith (32x64 tall obelisk) */
+      bakeMonolith(isActive) {
+        const c = this.createCanvas(32, 64);
+        const ctx = c.getContext('2d');
+
+        // Stepped base
+        ctx.fillStyle = '#3b342a';
+        ctx.fillRect(2, 54, 28, 10);
+        ctx.fillStyle = '#5c5243';
+        ctx.fillRect(4, 52, 24, 4);
+
+        // Arched tall stele body
+        ctx.fillStyle = '#4a4134';
+        ctx.fillRect(6, 10, 20, 42);
+        ctx.beginPath();
+        ctx.arc(16, 12, 10, Math.PI, 0);
+        ctx.fill();
+
+        ctx.fillStyle = '#736755';
+        ctx.fillRect(8, 12, 16, 40);
+
+        // Engraved Runes (dormant grey vs glowing cyan)
+        ctx.fillStyle = isActive ? '#00e5ff' : '#475569';
+        ctx.font = '700 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ᚱ', 16, 24);
+        ctx.fillText('ᚲ', 16, 36);
+        ctx.fillText('ᚠ', 16, 48);
+
+        if (isActive) {
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.6)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(7, 11, 18, 41);
+        }
+        return c;
+      }
+
+      /* 17. Echo Wisp (Clean transparent background, teardrop spirit flame wisp) */
+      bakeEchoWisp(step) {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        const bob = Math.sin(step * 1.5) * 2;
+
+        // Outer cyan glow
+        const grad = ctx.createRadialGradient(16, 16 + bob, 2, 16, 16 + bob, 14);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.4, '#7ff9ff');
+        grad.addColorStop(0.8, 'rgba(0, 229, 255, 0.5)');
+        grad.addColorStop(1, 'rgba(0, 229, 255, 0)');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(16, 16 + bob, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cute white eyes
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(13, 14 + bob, 2, 3);
+        ctx.fillRect(17, 14 + bob, 2, 3);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(14, 15 + bob, 1, 2);
+        ctx.fillRect(18, 15 + bob, 1, 2);
+        return c;
+      }
+
+      bakeEchoPortrait() {
+        const c = this.createCanvas(64, 64);
+        const ctx = c.getContext('2d');
+        // Circular ornate stone rim
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(32, 32, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#00ffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Large radiant wisp
+        const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 24);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.5, '#7ff9ff');
+        grad.addColorStop(1, 'rgba(0, 229, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(32, 32, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(26, 28, 4, 6);
+        ctx.fillRect(34, 28, 4, 6);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(28, 30, 2, 4);
+        ctx.fillRect(36, 30, 2, 4);
+        return c;
+      }
+
+      /* 18. Ordo Skull Merchant: Cute bone skull #e6dec8 with brown backpack */
+      bakeOrdoNPC() {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        // Backpack
+        ctx.fillStyle = '#855839';
+        ctx.fillRect(6, 10, 6, 12);
+
+        // Skull head
+        ctx.fillStyle = '#e6dec8';
+        ctx.beginPath();
+        ctx.arc(18, 14, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(13, 18, 10, 6);
+
+        // Golden glowing eye sockets
+        ctx.fillStyle = '#ffbb00';
+        ctx.fillRect(14, 13, 3, 3);
+        ctx.fillRect(19, 13, 3, 3);
+
+        // Teeth
+        ctx.fillStyle = '#3b342a';
+        ctx.fillRect(14, 22, 2, 2);
+        ctx.fillRect(17, 22, 2, 2);
+        ctx.fillRect(20, 22, 2, 2);
+        return c;
+      }
+
+      bakeOrdoPortrait() {
+        const c = this.createCanvas(64, 64);
+        const ctx = c.getContext('2d');
+        // Stone frame
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(32, 32, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Skull head
+        ctx.fillStyle = '#e6dec8';
+        ctx.beginPath();
+        ctx.arc(32, 28, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(24, 34, 16, 10);
+
+        // Glowing golden eye sockets
+        ctx.fillStyle = '#ffbb00';
+        ctx.fillRect(26, 26, 5, 5);
+        ctx.fillRect(33, 26, 5, 5);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(27, 27, 2, 2);
+        ctx.fillRect(34, 27, 2, 2);
+
+        // Teeth grin
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(26, 40, 2, 4);
+        ctx.fillRect(31, 40, 2, 4);
+        ctx.fillRect(36, 40, 2, 4);
+        return c;
+      }
+
+      /* 19. Skill Icons (32x32) */
+      bakeSkillIcon(key) {
+        const c = this.createCanvas(32, 32);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 32, 32);
+        ctx.strokeStyle = '#334155';
+        ctx.strokeRect(0, 0, 32, 32);
+
+        if (key === 'explorersLens') {
+          // Brass bezel + glowing blue lens
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath();
+          ctx.arc(16, 16, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#00ffff';
+          ctx.beginPath();
+          ctx.arc(16, 16, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(14, 12, 3, 3);
+        } else if (key === 'secretSensor') {
+          // Cracked wall + golden chest + cyan rays
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(4, 4, 24, 24);
+          ctx.fillStyle = '#00ffff';
+          ctx.fillRect(10, 8, 12, 2);
+          ctx.fillRect(14, 10, 4, 6);
+          ctx.fillStyle = '#fbbf24'; // Chest
+          ctx.fillRect(11, 16, 10, 8);
+        } else if (key === 'featherRoll') {
+          // Boot + cyan angel wing
+          ctx.fillStyle = '#855839';
+          ctx.fillRect(8, 14, 8, 10);
+          ctx.fillRect(8, 20, 14, 5);
+          ctx.fillStyle = '#00ffff'; // Wing
+          ctx.beginPath();
+          ctx.moveTo(14, 12);
+          ctx.lineTo(26, 6);
+          ctx.lineTo(20, 18);
+          ctx.fill();
+        } else if (key === 'sphereDash') {
+          // Runner inside cyan orb
+          ctx.fillStyle = 'rgba(0, 255, 255, 0.4)';
+          ctx.beginPath();
+          ctx.arc(16, 16, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#00ffff';
+          ctx.beginPath();
+          ctx.arc(16, 16, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(14, 10, 4, 12);
+        } else if (key === 'insightEcho') {
+          // Echo wisp in thought bubble
+          ctx.fillStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.arc(16, 14, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#00ffff';
+          ctx.beginPath();
+          ctx.arc(16, 14, 7, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (key === 'aetherExtend') {
+          // Cyan hand + 4-cell power gauge
+          ctx.fillStyle = '#00ffff';
+          ctx.fillRect(12, 6, 8, 12);
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(6, 22, 20, 4);
+        }
+        return c;
+      }
+    }
+
+    const baker = new SpriteBaker();
+
+    /* ==========================================================================
+       3. CLEAN TITLE LOGO BANNER MANAGER (Full Frame, No Slicing/Chroma Corruption)
+       ========================================================================== */
+    const DEFAULT_TITLE_LOGOS = {
+      title_ko: '/assets/aistudio/Gemini_Generated_Image_ptoggkptoggkptog_dd86070f.png',
+      title_ja: '/assets/aistudio/Gemini_Generated_Image_vkkm5fvkkm5fvkkm_6e83d59f.png',
+      title_en: '/assets/aistudio/Gemini_Generated_Image_sog0c3sog0c3sog0_1f758328.png'
+    };
+
+    const titleLogos = {
+      title_ko: null,
+      title_en: null,
+      title_ja: null
+    };
+
+    // 1. Pre-load the official localized 16-bit title images (KO, JA, EN)
+    Object.entries(DEFAULT_TITLE_LOGOS).forEach(([k, url]) => {
+      const img = new Image();
+      img.onload = () => {
+        if (!titleLogos[k] || !titleLogos[k]._isCustom) {
+          img._isCustom = false;
+          titleLogos[k] = img;
+          updateLogoStatusUI();
+          renderStartTitleBanner();
+        }
+      };
+      img.src = url;
+    });
+
+    // 2. Check localStorage for any custom user uploaded overrides
+    ['title_ko', 'title_en', 'title_ja'].forEach(k => {
+      try {
+        const d = localStorage.getItem('ruin_logo_' + k);
+        if (d) {
+          const img = new Image();
+          img.onload = () => {
+            img._isCustom = true;
+            titleLogos[k] = img;
+            updateLogoStatusUI();
+            renderStartTitleBanner();
+          };
+          img.src = d;
+        }
+      } catch (e) {}
+    });
+
+    let currentUploadLogoKey = null;
+    function openTitleLogoModal() {
+      document.getElementById('logo-modal').style.display = 'flex';
+      updateLogoStatusUI();
+    }
+    function closeTitleLogoModal() {
+      document.getElementById('logo-modal').style.display = 'none';
+    }
+    function triggerLogoInput(key) {
+      currentUploadLogoKey = key;
+      document.getElementById('logo-file-input').click();
+    }
+    function handleLogoFileSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !currentUploadLogoKey) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const img = new Image();
+        img.onload = () => {
+          img._isCustom = true;
+          titleLogos[currentUploadLogoKey] = img;
+          try {
+            localStorage.setItem('ruin_logo_' + currentUploadLogoKey, event.target.result);
+          } catch (err) {}
+          updateLogoStatusUI();
+          renderStartTitleBanner();
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+    function updateLogoStatusUI() {
+      const ko = document.getElementById('status-logo-ko');
+      const en = document.getElementById('status-logo-en');
+      const ja = document.getElementById('status-logo-ja');
+      const getLabel = (k) => {
+        if (!titleLogos[k]) return '로딩 중...';
+        return titleLogos[k]._isCustom ? '✓ 커스텀 로고 (업로드)' : '✓ 공식 타이틀 로고 (적용됨)';
+      };
+      if (ko) ko.innerText = getLabel('title_ko');
+      if (en) en.innerText = getLabel('title_en');
+      if (ja) ja.innerText = getLabel('title_ja');
+    }
+    function clearCachedLogos() {
+      ['title_ko', 'title_en', 'title_ja'].forEach(k => {
+        localStorage.removeItem('ruin_logo_' + k);
+        const img = new Image();
+        img.onload = () => {
+          img._isCustom = false;
+          titleLogos[k] = img;
+          updateLogoStatusUI();
+          renderStartTitleBanner();
+        };
+        img.src = DEFAULT_TITLE_LOGOS[k];
+      });
+    }
+
+    function renderStartTitleBanner() {
+      const bannerCanvas = document.getElementById('titleBannerCanvas');
+      if (!bannerCanvas) return;
+      const ctx = bannerCanvas.getContext('2d');
+      const cw = bannerCanvas.width;
+      const ch = bannerCanvas.height;
+      ctx.clearRect(0, 0, cw, ch);
+
+      // Check if title logo image for current language exists and is loaded
+      const logoKey = 'title_' + currentLang;
+      const img = titleLogos[logoKey];
+      if (img && img.complete && img.naturalWidth > 0) {
+        // Deep stone ruin backdrop
+        ctx.fillStyle = '#080c14';
+        ctx.fillRect(0, 0, cw, ch);
+
+        // Aspect ratio contain with crisp centering
+        const iw = img.naturalWidth;
+        const ih = img.naturalHeight;
+        const scale = Math.min(cw / iw, ch / ih);
+        const dw = Math.floor(iw * scale);
+        const dh = Math.floor(ih * scale);
+        const dx = Math.floor((cw - dw) / 2);
+        const dy = Math.floor((ch - dh) / 2);
+
+        ctx.drawImage(img, dx, dy, dw, dh);
+
+        // Fine stone border and gold corner accents
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, cw - 2, ch - 2);
+
+        ctx.fillStyle = '#f59e0b';
+        [[2, 2], [cw - 6, 2], [2, ch - 6], [cw - 6, ch - 6]].forEach(([cx, cy]) => {
+          ctx.fillRect(cx, cy, 4, 4);
+        });
+        return;
+      }
+
+      // Default Built-in 3D Carved Stone Typography with Vines & Glowing Runes
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.fillRect(8, 8, 544, 134);
+      ctx.strokeRect(8, 8, 544, 134);
+
+      // Gold corner brackets
+      ctx.fillStyle = '#f59e0b';
+      [[8, 8], [552, 8], [8, 142], [552, 142]].forEach(([cx, cy]) => {
+        ctx.fillRect(cx - 4, cy - 4, 8, 8);
+      });
+
+      // Creeping ivy vines
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(40, 6, 32, 4);
+      ctx.fillRect(60, 10, 16, 5);
+      ctx.fillRect(480, 6, 28, 4);
+      ctx.fillRect(10, 40, 4, 25);
+      ctx.fillRect(546, 70, 4, 25);
+
+      // Glowing Runes
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.85)';
+      ctx.font = '12px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ᚱ', 85, 30);
+      ctx.fillText('ᚲ', 280, 24);
+      ctx.fillText('ᚠ', 475, 30);
+
+      // 3D Stone Carved Letters
+      let mainTitle = '';
+      let subTitle = '';
+      if (currentLang === 'ko') {
+        mainTitle = '유적의 파수꾼';
+        subTitle = '★ 잊 혀 진   크 로 니 클 ★';
+        ctx.font = '900 36px "Galmuri11", sans-serif';
+      } else if (currentLang === 'ja') {
+        mainTitle = '遺跡の守護者';
+        subTitle = '★ 失 わ れ た ク ロ ニ ク ル ★';
+        ctx.font = '900 36px "DotGothic16", sans-serif';
+      } else {
+        mainTitle = 'GUARDIANS OF THE RUINS';
+        subTitle = '★ THE LOST CHRONICLE ★';
+        ctx.font = '900 24px "Cinzel", serif';
+      }
+
+      ctx.fillStyle = '#020617';
+      ctx.fillText(mainTitle, 280, 70); // Drop shadow
+      ctx.fillStyle = '#334155';
+      ctx.fillText(mainTitle, 280, 68);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(mainTitle, 280, 66);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(mainTitle, 280, 64); // Top highlight
+
+      // Golden Subtitle
+      ctx.font = (currentLang === 'en') ? '700 12px "Press Start 2P", monospace' : '700 13px "Galmuri11", sans-serif';
+      ctx.fillStyle = '#78350f';
+      ctx.fillText(subTitle, 280, 109);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillText(subTitle, 280, 107);
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(subTitle, 280, 106);
+    }
+
+    /* ==========================================================================
+       4. PROCEDURAL 8-BIT AUDIO SYNTHESIZER
+       ========================================================================== */
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let isMuted = false;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, type, duration, vol = 0.1) {
+      if (isMuted || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function sndDash() { playTone(360, 'sine', 0.18, 0.09); }
+    function sndCoin() { playTone(987, 'square', 0.08, 0.05); setTimeout(() => playTone(1318, 'square', 0.12, 0.05), 70); }
+    function sndHurt() { playTone(130, 'sawtooth', 0.22, 0.15); }
+    function sndChime() { playTone(523, 'sine', 0.25, 0.08); setTimeout(() => playTone(784, 'sine', 0.35, 0.08), 100); }
+    function sndRotate() { playTone(440, 'triangle', 0.12, 0.08); }
+    function toggleMute() {
+      initAudio();
+      isMuted = !isMuted;
+      document.getElementById('btn-sound').innerText = isMuted ? '🔇' : '🔊';
+    }
+
+    /* ==========================================================================
+       5. CORE GAME LOOP & ENGINE
+       ========================================================================== */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let gameState = 'START';
+    let currentStage = 1;
+
+    let player = {
+      x: 100, y: 280,
+      w: 24, h: 28,
+      speed: 3.2,
+      hp: 5, maxHp: 5,
+      coins: 0,
+      facing: 'down',
+      isDashing: false,
+      dashTimer: 0,
+      dashCd: 0,
+      invuln: 0,
+      isCrouching: false,
+      animTimer: 0,
+      animStep: 0
+    };
+
+    let skills = {
+      explorersLens: false,
+      secretSensor: false,
+      featherRoll: false,
+      sphereDash: false,
+      insightEcho: false,
+      aetherExtend: false
+    };
+
+    let keys = {};
+    let interactionPrompt = null;
+    let interactionAction = null;
+
+    // Stage 1 puzzle state
+    let runeSeq = [];
+    let stage1ExitOpen = false;
+
+    // Stage 2 puzzle state
+    let mirrorAngle = 0;
+    let laserConnected = false;
+    let pushBlock = { x: 480, y: 280, w: 32, h: 32 };
+    let fireVent = { x: 620, y: 280, w: 32, h: 32, isBlocked: false, timer: 0 };
+    let stage2ExitOpen = false;
+
+    // Stage 3 boss state
+    let boss = { x: 360, y: 90, w: 80, h: 80, hp: 100, shield: true, state: 'idle', timer: 0 };
+    let bossRunes = [false, false, false, false];
+
+    // Input listeners
+    window.addEventListener('keydown', (e) => {
+      initAudio();
+      keys[e.key.toLowerCase()] = true;
+      keys[e.code] = true;
+
+      if (e.key.toLowerCase() === 'l') cycleLanguage();
+      if (e.key.toLowerCase() === 'k') toggleSkillsModal();
+      if (e.key.toLowerCase() === 'h') toggleHelpModal();
+      if (e.key.toLowerCase() === 'm') toggleMute();
+      if (e.key.toLowerCase() === 't') openTitleLogoModal();
+
+      // Crouch Key [C] or [Shift]
+      if (e.key.toLowerCase() === 'c' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        player.isCrouching = true;
+      }
+
+      if (gameState === 'START') {
+        if (e.code === 'Space' || e.code === 'Enter') startGame();
+      } else if (gameState === 'PLAYING') {
+        if (e.code === 'Space') triggerDash();
+        if (e.key.toLowerCase() === 'e' && interactionAction) interactionAction();
+      } else if (gameState === 'DIALOGUE') {
+        if (e.code === 'Space' || e.key.toLowerCase() === 'e') advanceDialogue();
+      } else if (gameState === 'GAMEOVER') {
+        if (e.code === 'Space') respawn();
+      } else if (gameState === 'VICTORY') {
+        if (e.code === 'Space') restartGame();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.key.toLowerCase()] = false;
+      keys[e.code] = false;
+      if (e.key.toLowerCase() === 'c' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        player.isCrouching = false;
+      }
+    });
+
+    function triggerDash() {
+      if (player.isDashing || player.dashCd > 0) return;
+      player.isDashing = true;
+      player.dashTimer = skills.featherRoll ? 0.28 : 0.20;
+      player.dashCd = skills.featherRoll ? 0.32 : 0.45;
+      player.invuln = player.dashTimer + 0.1;
+      sndDash();
+    }
+
+    function startGame() {
+      document.getElementById('start-modal').style.display = 'none';
+      gameState = 'PLAYING';
+      loadStage(1);
+    }
+
+    function loadStage(num) {
+      currentStage = num;
+      player.x = 80;
+      player.y = 280;
+      player.hp = player.maxHp;
+      if (num === 1) {
+        runeSeq = [];
+        stage1ExitOpen = false;
+      } else if (num === 2) {
+        mirrorAngle = 0;
+        laserConnected = false;
+        pushBlock = { x: 480, y: 280, w: 32, h: 32 };
+        stage2ExitOpen = false;
+      } else if (num === 3) {
+        boss = { x: 360, y: 90, w: 80, h: 80, hp: 100, shield: true, state: 'idle', timer: 0 };
+        bossRunes = [false, false, false, false];
+      }
+      updateHud();
+    }
+
+    function updateHud() {
+      const hearts = '❤'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, player.maxHp - player.hp));
+      document.getElementById('hud-hp').innerText = hearts;
+      document.getElementById('hud-coins').innerText = player.coins;
+      const s = I18N[currentLang].stages[currentStage - 1];
+      if (s) {
+        document.getElementById('hud-stage').innerText = `${s.title} · ${s.subtitle}`;
+      }
+      const modalCoins = document.getElementById('modal-coins');
+      if (modalCoins) modalCoins.innerText = player.coins + ' 🪙';
+    }
+
+    /* Dialogue handling */
+    let currentDialogueChoices = null;
+    function showDialogue(speaker, text, avatar = 'echo', choices = null) {
+      gameState = 'DIALOGUE';
+      currentDialogueChoices = choices;
+      document.getElementById('dialogue-speaker').innerText = speaker;
+      document.getElementById('dialogue-msg').innerText = text;
+
+      const pCanvas = document.getElementById('portraitCanvas');
+      const pctx = pCanvas.getContext('2d');
+      pctx.clearRect(0, 0, 64, 64);
+      if (avatar === 'echo') pctx.drawImage(baker.cache['echo_portrait'], 0, 0);
+      else if (avatar === 'ordo') pctx.drawImage(baker.cache['ordo_portrait'], 0, 0);
+      else if (avatar === 'stele_sun' || avatar === 'stele_moon' || avatar === 'stele_star') {
+        pctx.fillStyle = '#0f172a';
+        pctx.fillRect(0, 0, 64, 64);
+        pctx.drawImage(baker.cache[avatar], 16, 8);
+      } else {
+        pctx.fillStyle = '#0f172a';
+        pctx.fillRect(0, 0, 64, 64);
+        pctx.drawImage(baker.cache['monolith_active'], 16, 0);
+      }
+
+      const cBox = document.getElementById('dialogue-choices');
+      cBox.innerHTML = '';
+      if (choices && choices.length) {
+        cBox.style.display = 'flex';
+        choices.forEach(c => {
+          const btn = document.createElement('button');
+          btn.className = 'choice-btn';
+          btn.innerText = c.text;
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            if (c.onSelect) c.onSelect();
+          };
+          cBox.appendChild(btn);
+        });
+      } else {
+        cBox.style.display = 'none';
+      }
+
+      document.getElementById('dialogue-overlay').style.display = 'flex';
+    }
+
+    function advanceDialogue() {
+      if (currentDialogueChoices && currentDialogueChoices.length) return;
+      document.getElementById('dialogue-overlay').style.display = 'none';
+      gameState = 'PLAYING';
+    }
+
+    function toggleSkillsModal() {
+      const modal = document.getElementById('skills-modal');
+      const isOpen = modal.style.display === 'flex';
+      modal.style.display = isOpen ? 'none' : 'flex';
+      if (!isOpen) renderSkillCards();
+    }
+
+    function renderSkillCards() {
+      const container = document.getElementById('skill-cards-container');
+      if (!container) return;
+      container.innerHTML = '';
+      const t = I18N[currentLang];
+
+      Object.entries(t.skills).forEach(([key, info]) => {
+        const card = document.createElement('div');
+        card.style.background = '#1e293b';
+        card.style.border = '1px solid #475569';
+        card.style.borderRadius = '6px';
+        card.style.padding = '8px';
+        card.style.display = 'flex';
+        card.style.gap = '8px';
+        card.style.alignItems = 'center';
+
+        const cvs = document.createElement('canvas');
+        cvs.width = 32;
+        cvs.height = 32;
+        cvs.style.width = '32px';
+        cvs.style.height = '32px';
+        const cctx = cvs.getContext('2d');
+        if (baker.cache[`skill_${key}`]) {
+          cctx.drawImage(baker.cache[`skill_${key}`], 0, 0);
+        }
+
+        const infoDiv = document.createElement('div');
+        infoDiv.style.flex = '1';
+        infoDiv.innerHTML = `
+          <div style="font-size: 10px; font-weight: bold; color: ${skills[key] ? '#4ade80' : '#f8fafc'};">${info.name}</div>
+          <div style="font-size: 9px; color: #94a3b8; line-height: 1.2;">${info.desc}</div>
+        `;
+
+        const btn = document.createElement('button');
+        btn.className = skills[key] ? 'btn' : 'btn btn-gold';
+        btn.style.fontSize = '9px';
+        btn.innerText = skills[key] ? '습득됨' : `${info.cost} 🪙`;
+        btn.disabled = skills[key] || player.coins < info.cost;
+        btn.onclick = () => {
+          if (player.coins >= info.cost && !skills[key]) {
+            player.coins -= info.cost;
+            skills[key] = true;
+            if (key === 'aetherExtend') {
+              player.maxHp += 1;
+              player.hp += 1;
+            }
+            sndCoin();
+            updateHud();
+            renderSkillCards();
+          }
+        };
+
+        card.appendChild(cvs);
+        card.appendChild(infoDiv);
+        card.appendChild(btn);
+        container.appendChild(card);
+      });
+    }
+
+    function toggleHelpModal() {
+      const modal = document.getElementById('help-modal');
+      modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function respawn() {
+      document.getElementById('game-over-modal').style.display = 'none';
+      loadStage(currentStage);
+      gameState = 'PLAYING';
+    }
+
+    function restartGame() {
+      document.getElementById('victory-modal').style.display = 'none';
+      player.coins = 0;
+      loadStage(1);
+      gameState = 'PLAYING';
+    }
+
+    let lastTime = performance.now();
+
+    function update(dt) {
+      if (gameState !== 'PLAYING') return;
+
+      player.animTimer += dt;
+      if (player.animTimer > 0.12) {
+        player.animTimer = 0;
+        player.animStep = (player.animStep + 1) % 4;
+      }
+
+      // Movement & Crouch
+      let spd = player.isDashing ? 7.2 : (player.isCrouching ? 1.6 : player.speed);
+      let dx = 0, dy = 0;
+      if (keys['w'] || keys['arrowup']) { dy -= 1; player.facing = 'up'; }
+      if (keys['s'] || keys['arrowdown']) { dy += 1; player.facing = 'down'; }
+      if (keys['a'] || keys['arrowleft']) { dx -= 1; player.facing = 'left'; }
+      if (keys['d'] || keys['arrowright']) { dx += 1; player.facing = 'right'; }
+
+      if (dx !== 0 && dy !== 0) {
+        dx *= 0.7071;
+        dy *= 0.7071;
+      }
+      player.x += dx * spd;
+      player.y += dy * spd;
+
+      // Bounds
+      player.x = Math.max(48, Math.min(728, player.x));
+      player.y = Math.max(56, Math.min(460, player.y));
+
+      // Timers
+      if (player.dashTimer > 0) player.dashTimer -= dt;
+      else player.isDashing = false;
+
+      if (player.dashCd > 0) player.dashCd -= dt;
+      if (player.invuln > 0) player.invuln -= dt;
+
+      // Interactions & Stage Check
+      interactionPrompt = null;
+      interactionAction = null;
+      const t = I18N[currentLang];
+
+      // --- STAGE 1 ---
+      if (currentStage === 1) {
+        // Spike Traps (x: 280-360, y: 220-300)
+        if (!player.isDashing && player.invuln <= 0) {
+          if (player.x > 260 && player.x < 360 && player.y > 220 && player.y < 310) {
+            player.hp -= 1;
+            player.invuln = 1.0;
+            sndHurt();
+            updateHud();
+            if (player.hp <= 0) {
+              gameState = 'GAMEOVER';
+              document.getElementById('game-over-modal').style.display = 'flex';
+            }
+          }
+        }
+
+        // Echo NPC
+        if (Math.hypot(player.x - 120, player.y - 180) < 45) {
+          interactionPrompt = t.prompts.echo;
+          interactionAction = () => showDialogue('Echo', t.dialogues.echo1, 'echo');
+        }
+
+        // Main Ancient Stele (Central celestial altar)
+        if (Math.hypot(player.x - 420, player.y - 80) < 45) {
+          interactionPrompt = t.prompts.stele;
+          const steleTitle = currentLang === 'ko' ? '중앙 천체 제단' : (currentLang === 'ja' ? '中央天体祭壇' : 'Central Celestial Altar');
+          interactionAction = () => showDialogue(steleTitle, t.dialogues.stele1, 'monolith');
+        }
+
+        // 3 Dedicated Celestial Marker Steles (Sun, Moon, Star)
+        const celestialSteles = [
+          {
+            id: 'sun', x: 580, y: 110, prompt: t.prompts.steleSun, dialogue: t.dialogues.steleSun, avatar: 'stele_sun',
+            name: currentLang === 'ko' ? '태양의 비석' : (currentLang === 'ja' ? '太陽の石碑' : 'Sun Stele')
+          },
+          {
+            id: 'moon', x: 660, y: 210, prompt: t.prompts.steleMoon, dialogue: t.dialogues.steleMoon, avatar: 'stele_moon',
+            name: currentLang === 'ko' ? '달의 비석' : (currentLang === 'ja' ? '月の石碑' : 'Moon Stele')
+          },
+          {
+            id: 'star', x: 580, y: 310, prompt: t.prompts.steleStar, dialogue: t.dialogues.steleStar, avatar: 'stele_star',
+            name: currentLang === 'ko' ? '별의 비석' : (currentLang === 'ja' ? '星の石碑' : 'Star Stele')
+          }
+        ];
+        celestialSteles.forEach(st => {
+          if (Math.hypot(player.x - st.x, player.y - st.y) < 38) {
+            interactionPrompt = st.prompt;
+            interactionAction = () => showDialogue(st.name, st.dialogue, st.avatar);
+          }
+        });
+
+        // 3 Celestial Pressure Plates (Sun ➔ Moon ➔ Star)
+        const runes = [
+          { id: 'sun', x: 580, y: 160 },
+          { id: 'moon', x: 660, y: 260 },
+          { id: 'star', x: 580, y: 360 }
+        ];
+        runes.forEach(r => {
+          if (Math.hypot(player.x - r.x, player.y - r.y) < 26) {
+            if (!runeSeq.includes(r.id)) {
+              const expected = runeSeq.length === 0 ? 'sun' : (runeSeq.length === 1 ? 'moon' : 'star');
+              if (r.id === expected) {
+                runeSeq.push(r.id);
+                sndChime();
+                if (runeSeq.length === 3) {
+                  stage1ExitOpen = true;
+                  sndCoin();
+                }
+              } else {
+                // Stepped out of sacred celestial order: flash and reset
+                runeSeq = [];
+                sndHurt();
+              }
+            }
+          }
+        });
+
+        // Exit Door
+        if (stage1ExitOpen && player.x > 710 && player.y > 220 && player.y < 320) {
+          loadStage(2);
+        }
+      }
+
+      // --- STAGE 2 ---
+      if (currentStage === 2) {
+        if (Math.hypot(player.x - 100, player.y - 160) < 45) {
+          interactionPrompt = t.prompts.echo;
+          interactionAction = () => showDialogue('Echo', t.dialogues.echo2, 'echo');
+        }
+
+        if (Math.hypot(player.x - 180, player.y - 380) < 45) {
+          interactionPrompt = '[E] 오르도와 거래';
+          interactionAction = () => showDialogue('Ordo', t.dialogues.ordo, 'ordo');
+        }
+
+        if (Math.hypot(player.x - 400, player.y - 80) < 45) {
+          interactionPrompt = t.prompts.monolith;
+          interactionAction = () => {
+            showDialogue('Monolith', t.dialogues.monolithQ, 'monolith', [
+              {
+                text: t.dialogues.monolithChoices[0].text,
+                onSelect: () => showDialogue('Monolith', t.dialogues.monolithChoices[0].resp, 'monolith')
+              },
+              {
+                text: t.dialogues.monolithChoices[1].text,
+                onSelect: () => {
+                  laserConnected = true;
+                  stage2ExitOpen = true;
+                  sndCoin();
+                  showDialogue('Monolith', t.dialogues.monolithChoices[1].resp, 'monolith');
+                }
+              },
+              {
+                text: t.dialogues.monolithChoices[2].text,
+                onSelect: () => showDialogue('Monolith', t.dialogues.monolithChoices[2].resp, 'monolith')
+              }
+            ]);
+          };
+        }
+
+        if (Math.hypot(player.x - 290, player.y - 360) < 45) {
+          interactionPrompt = `${t.prompts.mirror} (${mirrorAngle}°)`;
+          interactionAction = () => {
+            mirrorAngle = (mirrorAngle + 90) % 360;
+            sndRotate();
+            if (mirrorAngle === 90) {
+              laserConnected = true;
+              sndChime();
+            }
+          };
+        }
+
+        if (Math.hypot(player.x - pushBlock.x, player.y - pushBlock.y) < 32) {
+          pushBlock.x += dx * 2.2;
+          pushBlock.y += dy * 2.2;
+          if (Math.hypot(pushBlock.x - fireVent.x, pushBlock.y - fireVent.y) < 28) {
+            fireVent.isBlocked = true;
+          }
+        }
+
+        fireVent.timer += dt;
+        const isFiring = (fireVent.timer % 3) > 1.4;
+        if (isFiring && !fireVent.isBlocked && !player.isCrouching && player.invuln <= 0) {
+          if (Math.hypot(player.x - fireVent.x, player.y - (fireVent.y + 24)) < 26) {
+            player.hp -= 1;
+            player.invuln = 1.0;
+            sndHurt();
+            updateHud();
+            if (player.hp <= 0) {
+              gameState = 'GAMEOVER';
+              document.getElementById('game-over-modal').style.display = 'flex';
+            }
+          }
+        }
+
+        if (stage2ExitOpen && player.x > 710 && player.y > 220 && player.y < 320) {
+          loadStage(3);
+        }
+      }
+
+      // --- STAGE 3 ---
+      if (currentStage === 3) {
+        const qRunes = [
+          { x: 180, y: 160 },
+          { x: 620, y: 160 },
+          { x: 180, y: 400 },
+          { x: 620, y: 400 }
+        ];
+        qRunes.forEach((qr, idx) => {
+          if (Math.hypot(player.x - qr.x, player.y - qr.y) < 32) {
+            if (!bossRunes[idx]) {
+              bossRunes[idx] = true;
+              sndChime();
+              if (bossRunes.every(Boolean)) {
+                boss.shield = false;
+                boss.state = 'stunned';
+                boss.timer = 5.5;
+                sndCoin();
+              }
+            }
+          }
+        });
+
+        if (boss.state === 'stunned') {
+          boss.timer -= dt;
+          if (boss.timer <= 0) {
+            boss.shield = true;
+            boss.state = 'idle';
+            bossRunes = [false, false, false, false];
+          }
+
+          if (Math.hypot(player.x - (boss.x + 40), player.y - (boss.y + 40)) < 80) {
+            interactionPrompt = t.prompts.boss;
+            interactionAction = () => {
+              boss.hp -= 34;
+              sndHurt();
+              if (boss.hp <= 0) {
+                gameState = 'VICTORY';
+                document.getElementById('victory-modal').style.display = 'flex';
+              }
+            };
+          }
+        }
+      }
+    }
+
+    function render(time) {
+      ctx.fillStyle = '#080c14';
+      ctx.fillRect(0, 0, 800, 540);
+
+      // 1. Floor grid rendered from offscreen baked sandstone tiles (ZERO black holes!)
+      for (let x = 32; x < 768; x += 32) {
+        for (let y = 32; y < 512; y += 32) {
+          let tileKey = 'floor_normal';
+          if ((x + y) % 128 === 0) tileKey = 'floor_cracked';
+          else if ((x * y) % 96 === 0) tileKey = 'floor_moss';
+          ctx.drawImage(baker.cache[tileKey], x, y);
+        }
+      }
+
+      // 2. Perimeter walls rendered from baked stone brick walls
+      for (let x = 0; x < 800; x += 32) {
+        ctx.drawImage(x % 96 === 0 ? baker.cache['wall_vine'] : baker.cache['wall_brick'], x, 0);
+        ctx.drawImage(baker.cache['wall_brick'], x, 508);
+      }
+      for (let y = 0; y < 540; y += 32) {
+        ctx.drawImage(baker.cache['wall_brick'], 0, y);
+        ctx.drawImage(y % 96 === 0 ? baker.cache['wall_vine'] : baker.cache['wall_brick'], 768, y);
+      }
+
+      // 3. Stage Specific Baked Entities
+      if (currentStage === 1) {
+        // Spike Traps (Active)
+        ctx.drawImage(baker.cache['spike_up'], 280, 240);
+        ctx.drawImage(baker.cache['spike_up'], 312, 240);
+
+        // Echo Wisp NPC
+        const echoFrame = Math.floor(time * 6) % 4;
+        ctx.drawImage(baker.cache[`echo_wisp_${echoFrame}`], 104, 164);
+
+        // Central Ancient Stele (Monolith tall obelisk)
+        ctx.drawImage(baker.cache['monolith_dormant'], 404, 52);
+
+        // Central Guidance Triad Frieze (Above ancient monolith)
+        ctx.drawImage(baker.cache['celestial_frieze'], 324, 20);
+
+        // 3 Dedicated Celestial Marker Steles (Sun, Moon, Star)
+        ctx.drawImage(baker.cache['stele_sun'], 580 - 16, 110 - 24);
+        ctx.drawImage(baker.cache['stele_moon'], 660 - 16, 210 - 24);
+        ctx.drawImage(baker.cache['stele_star'], 580 - 16, 310 - 24);
+
+        // 3 Celestial Pressure Plates (Sun, Moon, Star)
+        const runes = [
+          { id: 'sun', x: 580, y: 160 },
+          { id: 'moon', x: 660, y: 260 },
+          { id: 'star', x: 580, y: 360 }
+        ];
+        runes.forEach(r => {
+          const isPressed = runeSeq.includes(r.id);
+          const plateKey = `plate_${r.id}_${isPressed ? 'down' : 'up'}`;
+          ctx.drawImage(baker.cache[plateKey], r.x - 16, r.y - 16);
+
+          // Render high-contrast visual plate badge with celestial symbol and order
+          ctx.save();
+          const badgeY = r.y - 23;
+          let badgeColor = r.id === 'sun' ? '#f59e0b' : (r.id === 'moon' ? '#38bdf8' : '#c084fc');
+          let labelText = '';
+          if (r.id === 'sun') {
+            labelText = currentLang === 'ko' ? '① ☀ 해 발판' : (currentLang === 'ja' ? '① ☀ 太陽床' : '① ☀ Sun Plate');
+          } else if (r.id === 'moon') {
+            labelText = currentLang === 'ko' ? '② ☽ 달 발판' : (currentLang === 'ja' ? '② ☽ 月床' : '② ☽ Moon Plate');
+          } else {
+            labelText = currentLang === 'ko' ? '③ ★ 별 발판' : (currentLang === 'ja' ? '③ ★ 星床' : '③ ★ Star Plate');
+          }
+
+          ctx.font = '700 9px monospace';
+          ctx.textAlign = 'center';
+          const tw = ctx.measureText(labelText + (isPressed ? ' ✓' : '')).width;
+          ctx.fillStyle = 'rgba(8, 12, 20, 0.9)';
+          ctx.fillRect(r.x - tw / 2 - 4, badgeY - 8, tw + 8, 13);
+          ctx.strokeStyle = isPressed ? '#4ade80' : badgeColor;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(r.x - tw / 2 - 4, badgeY - 8, tw + 8, 13);
+
+          ctx.fillStyle = isPressed ? '#4ade80' : badgeColor;
+          ctx.fillText(labelText + (isPressed ? ' ✓' : ''), r.x, badgeY + 2);
+          ctx.restore();
+        });
+
+        // Connected Celestial Energy Line connecting the sequence
+        if (runeSeq.length > 0) {
+          ctx.save();
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.moveTo(580, 160);
+          if (runeSeq.includes('moon')) {
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineTo(660, 260);
+            if (runeSeq.includes('star')) {
+              ctx.strokeStyle = '#c084fc';
+              ctx.lineTo(580, 360);
+              ctx.lineTo(760, 280);
+            }
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Exit Door
+        ctx.fillStyle = stage1ExitOpen ? '#10b981' : '#b91c1c';
+        ctx.fillRect(760, 240, 16, 80);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 8px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(stage1ExitOpen ? 'OPEN' : 'LOCKED', 768, 284);
+      }
+
+      if (currentStage === 2) {
+        // Water Canal
+        for (let y = 64; y < 480; y += 32) {
+          ctx.drawImage(baker.cache['water'], 224, y);
+        }
+
+        // Echo & Ordo NPCs
+        const echoFrame = Math.floor(time * 6) % 4;
+        ctx.drawImage(baker.cache[`echo_wisp_${echoFrame}`], 84, 144);
+        ctx.drawImage(baker.cache['ordo_npc'], 164, 364);
+
+        // Rotatable Mirror
+        ctx.drawImage(baker.cache[`mirror_${mirrorAngle}`], 274, 344);
+
+        // Laser reflection beam
+        if (laserConnected) {
+          ctx.strokeStyle = '#00ffff';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(100, 360);
+          ctx.lineTo(290, 360);
+          ctx.lineTo(290, 116);
+          ctx.stroke();
+        }
+
+        // Push block & Fire vent
+        ctx.drawImage(baker.cache['push_block'], pushBlock.x - 16, pushBlock.y - 16);
+        ctx.drawImage(baker.cache['dragon_vent'], fireVent.x - 16, fireVent.y - 16);
+
+        // Animated Flame Burst
+        const isFiring = (fireVent.timer % 3) > 1.4;
+        if (isFiring && !fireVent.isBlocked) {
+          const flameFrame = Math.floor(time * 8) % 4;
+          ctx.drawImage(baker.cache[`flame_${flameFrame}`], fireVent.x - 16, fireVent.y + 12);
+        }
+
+        // Monolith
+        ctx.drawImage(laserConnected ? baker.cache['monolith_active'] : baker.cache['monolith_dormant'], 384, 52);
+
+        // Exit Door
+        ctx.fillStyle = stage2ExitOpen ? '#10b981' : '#b91c1c';
+        ctx.fillRect(760, 240, 16, 80);
+      }
+
+      if (currentStage === 3) {
+        // 4 Quadrant Runes
+        const qRunes = [
+          { x: 180, y: 160 },
+          { x: 620, y: 160 },
+          { x: 180, y: 400 },
+          { x: 620, y: 400 }
+        ];
+        qRunes.forEach((qr, idx) => {
+          ctx.drawImage(bossRunes[idx] ? baker.cache['plate_down'] : baker.cache['plate_up'], qr.x - 16, qr.y - 16);
+        });
+
+        // Titan Boss
+        ctx.fillStyle = boss.state === 'stunned' ? '#ca8a04' : '#475569';
+        ctx.fillRect(boss.x, boss.y, boss.w, boss.h);
+        if (boss.shield) {
+          ctx.strokeStyle = '#00ffff';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(boss.x - 6, boss.y - 6, boss.w + 12, boss.h + 12);
+        }
+        // Boss HP
+        ctx.fillStyle = '#b91c1c';
+        ctx.fillRect(boss.x, boss.y - 12, boss.w, 6);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(boss.x, boss.y - 12, (boss.w * boss.hp) / 100, 6);
+      }
+
+      // 4. Draw Main Character Kael from Baked Offscreen Canvases
+      let kaelSpriteKey = '';
+      if (player.isDashing) {
+        kaelSpriteKey = `kael_roll_${player.animStep}`;
+      } else if (player.isCrouching) {
+        kaelSpriteKey = `kael_crouch_${player.facing}`;
+      } else if (keys['w'] || keys['s'] || keys['a'] || keys['d']) {
+        kaelSpriteKey = `kael_run${player.animStep}_${player.facing}`;
+      } else {
+        kaelSpriteKey = player.animStep % 2 === 0 ? `kael_idle_${player.facing}` : `kael_idle2_${player.facing}`;
+      }
+
+      if (baker.cache[kaelSpriteKey]) {
+        ctx.drawImage(baker.cache[kaelSpriteKey], player.x - 16, player.y - 16);
+      }
+
+      // 5. Interaction Prompt Floating Tag
+      if (interactionPrompt && gameState === 'PLAYING') {
+        ctx.font = '10px "Galmuri11", "DotGothic16", monospace';
+        const txtWidth = ctx.measureText(interactionPrompt).width;
+        const pw = Math.max(140, txtWidth + 24);
+        const px = player.x - pw / 2;
+        const py = player.y - 38;
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(px, py, pw, 24);
+        ctx.strokeRect(px, py, pw, 24);
+
+        ctx.fillStyle = '#fef08a';
+        ctx.textAlign = 'center';
+        ctx.fillText(interactionPrompt, px + pw / 2, py + 16);
+      }
+    }
+
+    function mainLoop(time) {
+      const dt = Math.min((time - lastTime) / 1000, 0.1);
+      lastTime = time;
+      update(dt);
+      render(time / 1000);
+      requestAnimationFrame(mainLoop);
+    }
+
+    // Initialize
+    setLanguage('ko');
+    requestAnimationFrame(mainLoop);
+    setInterval(renderStartTitleBanner, 100);
+  </script>
+</body>
+</html>

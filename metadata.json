@@ -1,0 +1,6 @@
+{
+  "name": "Guardians of the Ruins: The Lost Chronicle",
+  "description": "A retro 2D pixel-art action puzzle adventure game with procedural Canvas graphics, 8-bit synthesized audio, ancient ruins, spike traps, block puzzles, and boss combat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
