@@ -20,7 +20,7 @@ export const TilesetModal: React.FC<TilesetModalProps> = ({ isOpen, onClose }) =
 
   if (!isOpen) return null;
 
-  const tilesetUrl = '/src/assets/images/ancient_ruin_tileset_1794212361354.jpg';
+  const tilesetUrl = `${import.meta.env.BASE_URL}src/assets/images/ancient_ruin_tileset_1794212361354.jpg`;
 
   const categories: Array<{ id: TileCategory; label: string; count: string }> = [
     { id: 'all', label: 'All Tiles', count: 'Full Set' },

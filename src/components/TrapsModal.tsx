@@ -381,7 +381,7 @@ export const TrapsModal: React.FC<TrapsModalProps> = ({ isOpen, onClose }) => {
                   <p className="text-xs text-slate-400">High-resolution retro 16-bit asset sheet with animated frames and guides</p>
                 </div>
                 <a
-                  href="/src/assets/images/ruin_mechanics_and_traps.png"
+                  href={`${import.meta.env.BASE_URL}src/assets/images/ruin_mechanics_and_traps.png`}
                   download="ruin_mechanics_and_traps.png"
                   className="flex items-center gap-2 px-3 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors"
                 >
@@ -392,7 +392,7 @@ export const TrapsModal: React.FC<TrapsModalProps> = ({ isOpen, onClose }) => {
 
               <div className="border border-slate-800 rounded-lg overflow-hidden bg-black p-2 flex justify-center">
                 <img
-                  src="/src/assets/images/ruin_mechanics_and_traps.png"
+                  src={`${import.meta.env.BASE_URL}src/assets/images/ruin_mechanics_and_traps.png`}
                   alt="Traps and Puzzle Mechanics Sheet"
                   className="max-h-[500px] object-contain rounded"
                 />

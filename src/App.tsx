@@ -275,7 +275,7 @@ export default function App() {
   // Download standalone single-file HTML deliverable
   const handleDownloadStandalone = useCallback(() => {
     const link = document.createElement('a');
-    link.href = '/standalone_game.html';
+    link.href = `${import.meta.env.BASE_URL}standalone_game.html`;
     link.download = 'Guardians_of_the_Ruins_standalone.html';
     document.body.appendChild(link);
     link.click();

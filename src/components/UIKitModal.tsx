@@ -418,7 +418,7 @@ export const UIKitModal: React.FC<UIKitModalProps> = ({ isOpen, onClose }) => {
                   <p className="text-xs text-slate-400">High-resolution asset sheet containing character portraits, skill icons, and runic UI</p>
                 </div>
                 <a
-                  href="/src/assets/images/ruin_ui_kit_1794282479782.jpg"
+                  href={`${import.meta.env.BASE_URL}src/assets/images/ruin_ui_kit_1794282479782.jpg`}
                   download="ruin_ui_kit.jpg"
                   className="flex items-center gap-2 px-3 py-1.5 rounded bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition-colors"
                 >
@@ -429,7 +429,7 @@ export const UIKitModal: React.FC<UIKitModalProps> = ({ isOpen, onClose }) => {
 
               <div className="border border-slate-800 rounded-lg overflow-hidden bg-black p-2 flex justify-center">
                 <img
-                  src="/src/assets/images/ruin_ui_kit_1794282479782.jpg"
+                  src={`${import.meta.env.BASE_URL}src/assets/images/ruin_ui_kit_1794282479782.jpg`}
                   alt="Unified UI Kit and Portrait Sheet"
                   className="max-h-[500px] object-contain rounded"
                 />

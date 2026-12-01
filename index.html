@@ -1921,10 +1921,11 @@
     /* ==========================================================================
        3. CLEAN TITLE LOGO BANNER MANAGER (Full Frame, No Slicing/Chroma Corruption)
        ========================================================================== */
+    const BASE_URL = '%BASE_URL%';
     const DEFAULT_TITLE_LOGOS = {
-      title_ko: '/assets/aistudio/Gemini_Generated_Image_ptoggkptoggkptog_dd86070f.png',
-      title_ja: '/assets/aistudio/Gemini_Generated_Image_vkkm5fvkkm5fvkkm_6e83d59f.png',
-      title_en: '/assets/aistudio/Gemini_Generated_Image_sog0c3sog0c3sog0_1f758328.png'
+      title_ko: `${BASE_URL}assets/aistudio/Gemini_Generated_Image_ptoggkptoggkptog_dd86070f.png`,
+      title_ja: `${BASE_URL}assets/aistudio/Gemini_Generated_Image_vkkm5fvkkm5fvkkm_6e83d59f.png`,
+      title_en: `${BASE_URL}assets/aistudio/Gemini_Generated_Image_sog0c3sog0c3sog0_1f758328.png`
     };
 
     const titleLogos = {
@@ -1942,6 +1943,13 @@
           titleLogos[k] = img;
           updateLogoStatusUI();
           renderStartTitleBanner();
+        }
+      };
+      img.onerror = () => {
+        const fallbackUrl = url.replace(BASE_URL, './');
+        if (!img._triedFallback && fallbackUrl !== url) {
+          img._triedFallback = true;
+          img.src = fallbackUrl;
         }
       };
       img.src = url;
@@ -2011,6 +2019,7 @@
     function clearCachedLogos() {
       ['title_ko', 'title_en', 'title_ja'].forEach(k => {
         localStorage.removeItem('ruin_logo_' + k);
+        const url = DEFAULT_TITLE_LOGOS[k];
         const img = new Image();
         img.onload = () => {
           img._isCustom = false;
@@ -2018,7 +2027,14 @@
           updateLogoStatusUI();
           renderStartTitleBanner();
         };
-        img.src = DEFAULT_TITLE_LOGOS[k];
+        img.onerror = () => {
+          const fallbackUrl = url.replace(BASE_URL, './');
+          if (!img._triedFallback && fallbackUrl !== url) {
+            img._triedFallback = true;
+            img.src = fallbackUrl;
+          }
+        };
+        img.src = url;
       });
     }
 

@@ -284,7 +284,7 @@ export const SpriteSheetModal: React.FC<SpriteSheetModalProps> = ({ isOpen, onCl
 
   if (!isOpen) return null;
 
-  const spriteSheetUrl = '/src/assets/images/kael_sprite_sheet_1794211722462.jpg';
+  const spriteSheetUrl = `${import.meta.env.BASE_URL}src/assets/images/kael_sprite_sheet_1794211722462.jpg`;
 
   return (
     <div className="fixed inset-0 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 z-50 animate-in fade-in duration-150">
